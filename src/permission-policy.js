@@ -16,6 +16,8 @@ const sameSet = (left, right) =>
 const isActionCatalog = (actions) =>
   Array.isArray(actions) && Object.keys(actions).length === actions.length && actions.length <= 64 &&
   actions.every((item) => item && typeof item === "object" && !Array.isArray(item) &&
+    Object.keys(item).length === 2 &&
+    (Object.getPrototypeOf(item) === Object.prototype || Object.getPrototypeOf(item) === null) &&
     typeof item.id === "string" && isNonEmptyString(item.id) &&
     isPermissionList(item.requiredPermissions)) &&
   new Set(actions.map((item) => item.id)).size === actions.length;
