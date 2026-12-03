@@ -15,7 +15,8 @@ const records = () => ({
     version: "1.2.0",
     hash: "sha256:trusted-package",
     status: "approved",
-    requestedPermissions: ["profile.read", "chat.reply", "storage.read"]
+    requestedPermissions: ["profile.read", "chat.reply", "storage.read"],
+    actions: [{ id: "profile.lookup", requiredPermissions: ["profile.read"] }]
   },
   approval: {
     pluginId: "example.plugin",
