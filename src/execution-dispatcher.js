@@ -39,7 +39,8 @@ const cloneJsonValue = (value, depth, state) => {
   }
 
   if (Array.isArray(value)) {
-    if (value.length > MAX_ARRAY_ITEMS ||
+    if (Object.getPrototypeOf(value) !== Array.prototype ||
+        value.length > MAX_ARRAY_ITEMS ||
         Object.keys(value).length !== value.length ||
         Object.getOwnPropertySymbols(value).length > 0) {
       throw new TypeError("json_array_invalid");
@@ -47,11 +48,14 @@ const cloneJsonValue = (value, depth, state) => {
     if (state.active.has(value)) throw new TypeError("json_cycle_detected");
     state.active.add(value);
     const output = [];
+    const descriptors = Object.getOwnPropertyDescriptors(value);
     for (let index = 0; index < value.length; index += 1) {
-      if (!Object.prototype.hasOwnProperty.call(value, index)) {
-        throw new TypeError("json_sparse_array_invalid");
+      const descriptor = descriptors[index];
+      if (!descriptor ||
+          !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new TypeError("json_array_accessor_invalid");
       }
-      output.push(cloneJsonValue(value[index], depth + 1, state));
+      output.push(cloneJsonValue(descriptor.value, depth + 1, state));
     }
     state.active.delete(value);
     return Object.freeze(output);
