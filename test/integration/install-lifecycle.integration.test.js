@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { createTrustedKeyring } from "../../src/trusted-keyring.js";
-import { verifyInstallablePluginPackage } from "../../src/plugin-package-verification.js";
+import { prepareVerifiedPluginPackage } from "../../src/plugin-package-preparation.js";
 import { createPermissionGate } from "../../src/permission-gate.js";
 import { createInstallSimulation } from "../../src/install-simulation.js";
 import { createMemoryRepository } from "../helpers/memory-repository.js";
@@ -46,7 +46,7 @@ function setup({ pluginStatus = "approved", approvalStatus = "approved",
   });
   const permissionGate = createPermissionGate(repository);
   const flow = createInstallSimulation({
-    verifyPackage: (input) => verifyInstallablePluginPackage({ ...input, keyring }),
+    verifyPackage: (input) => prepareVerifiedPluginPackage({ ...input, keyring }),
     repository,
     permissionGate
   });
