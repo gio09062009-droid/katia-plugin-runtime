@@ -59,9 +59,9 @@ export function validatePluginManifest(manifest) {
     const seen = new Set();
     manifest.permissions.forEach((permission, index) => {
       if (typeof permission !== "string" || !PERMISSION.test(permission)) {
-        errors.push(issue(\`permissions[\${index}]\`, "invalid_permission"));
+        errors.push(issue("permissions[" + index + "]", "invalid_permission"));
       } else if (seen.has(permission)) {
-        errors.push(issue(\`permissions[\${index}]\`, "duplicate_permission"));
+        errors.push(issue("permissions[" + index + "]", "duplicate_permission"));
       } else {
         seen.add(permission);
       }
