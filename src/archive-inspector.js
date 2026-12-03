@@ -125,11 +125,12 @@ export function inspectZipArchive(input, suppliedLimits = {}) {
     if (!name) return deny("entry_name_encoding_invalid");
 
     const unixPlatform = (madeBy >>> 8) === 3;
-    const unixType = (externalAttributes >>> 28) & 0x0f;
+    const dosAttributes = externalAttributes & 0xffff;
+    if (has(dosAttributes, 0x0400)) return deny("reparse_point_unsupported");
     const modeType = unixPlatform ? ((externalAttributes >>> 16) & 0xf000) : 0;
     if (modeType !== 0 && modeType !== 0x8000 && modeType !== 0x4000) return deny("special_file_type_unsupported");
 
-    const dosDirectory = has(externalAttributes & 0xffff, 0x0010);
+    const dosDirectory = has(dosAttributes, 0x0010);
     const isDirectory = name.endsWith("/") || modeType === 0x4000 || dosDirectory;
     if (isDirectory !== name.endsWith("/")) return deny("directory_name_mismatch");
     const checked = validatePath(name, isDirectory, limits.maxPathBytes, limits.maxPathSegmentBytes, limits.maxPathDepth);
