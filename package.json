@@ -2,13 +2,13 @@
   "name": "katia-plugin-runtime",
   "version": "0.3.0",
   "private": true,
-  "description": "Isolated, fail-closed permission policy, authorization gate, and package integrity primitives for the Katia plugin runtime.",
+  "description": "Isolated fail-closed authorization, package digest, and signed manifest verification primitives for the Katia plugin runtime.",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/permission-policy.js && node --check src/permission-gate.js && node --check src/package-integrity.js && node --check test/permission-policy.test.js && node --check test/permission-gate.test.js && node --check test/package-integrity.test.js"
+    "check": "node --check src/permission-policy.js && node --check src/permission-gate.js && node --check src/package-integrity.js && node --check src/signed-manifest.js && node --check test/permission-policy.test.js && node --check test/permission-gate.test.js && node --check test/package-integrity.test.js && node --check test/signed-manifest.test.js"
   }
 }
