@@ -32,7 +32,12 @@ export function createPermissionGate(repository) {
   }
 
   return Object.freeze({
-    async authorize({ pluginId, actionId } = {}) {
+    async authorize(request = {}) {
+      if (!isRecord(request)) {
+        return deny("invalid_request");
+      }
+
+      const { pluginId, actionId } = request;
       if (!isIdentifier(pluginId) || !isIdentifier(actionId)) {
         return deny("invalid_request");
       }
