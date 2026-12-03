@@ -20,7 +20,8 @@ const manifest = {
   pluginId: "com.katia.integration",
   version: "1.0.0",
   packageDigest,
-  permissions: ["katia.memory.read", "katia.ui.notify"]
+  permissions: ["katia.memory.read", "katia.ui.notify"],
+  actions: [{ id: "notify", requiredPermissions: ["katia.ui.notify"] }]
 };
 const manifestBytes = Buffer.from(JSON.stringify(manifest));
 const signatureBase64 = sign(null, manifestBytes, privateKey).toString("base64");
@@ -37,7 +38,7 @@ function setup({ pluginStatus = "approved", approvalStatus = "approved",
   const repository = createMemoryRepository({
     plugins: [{
       id: manifest.pluginId, version: manifest.version, hash: packageDigest,
-      status: pluginStatus, requestedPermissions
+      status: pluginStatus, requestedPermissions, actions: manifest.actions
     }],
     approvals: [{
       pluginId: manifest.pluginId, version: manifest.version, hash: packageDigest,
