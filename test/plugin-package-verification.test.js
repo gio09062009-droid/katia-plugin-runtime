@@ -77,7 +77,7 @@ test("rejects a signed ZIP containing symlinks", () => {
   assert.equal(result.archiveReason, "special_file_type_unsupported");
 });
 
-test("uses the same package byte snapshot for digest and archive inspection", () => {
+test("does not mutate caller-owned package bytes during verification", () => {
   const input = signedPackage();
   const original = input.packageBytes;
   const result = verifyInstallablePluginPackage(input);
