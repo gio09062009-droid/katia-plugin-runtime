@@ -1,5 +1,7 @@
 const isNonEmptyString = (value) =>
-  typeof value === "string" && value.trim().length > 0;
+  typeof value === "string" &&
+  value.length > 0 &&
+  value.trim() === value;
 
 const isPermissionList = (value) =>
   Array.isArray(value) &&
