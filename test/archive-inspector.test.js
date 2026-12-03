@@ -21,7 +21,8 @@ function zip(entries, options = {}) {
     const raw = Buffer.from(entry.data ?? "");
     const method = entry.method ?? 0;
     const compressed = method === 8 ? deflateRawSync(raw) : raw;
-    const flags = entry.flags ?? 0x0800;
+    const useDescriptor = entry.descriptor === true;
+    const flags = entry.flags ?? (0x0800 | (useDescriptor ? 0x0008 : 0));
     const crc = crc32(raw);
     const directory = entry.name.endsWith("/");
     const madeBy = entry.platform === "unix" ? 0x031e : 0x001e;
@@ -32,13 +33,23 @@ function zip(entries, options = {}) {
     local.writeUInt16LE(20, 4);
     local.writeUInt16LE(flags, 6);
     local.writeUInt16LE(method, 8);
-    local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(compressed.length, 18);
-    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt32LE(useDescriptor ? 0 : crc, 14);
+    local.writeUInt32LE(useDescriptor ? 0 : compressed.length, 18);
+    local.writeUInt32LE(useDescriptor ? 0 : raw.length, 22);
     local.writeUInt16LE(name.length, 26);
     name.copy(local, 30);
     compressed.copy(local, 30 + name.length);
     locals.push(local, compressed);
+    let descriptorLength = 0;
+    if (useDescriptor) {
+      const descriptor = Buffer.alloc(16);
+      descriptor.writeUInt32LE(0x08074b50, 0);
+      descriptor.writeUInt32LE(crc, 4);
+      descriptor.writeUInt32LE(compressed.length, 8);
+      descriptor.writeUInt32LE(raw.length, 12);
+      locals.push(descriptor);
+      descriptorLength = descriptor.length;
+    }
 
     const central = Buffer.alloc(46 + name.length);
     central.writeUInt32LE(0x02014b50, 0);
@@ -54,7 +65,7 @@ function zip(entries, options = {}) {
     central.writeUInt32LE(offset, 42);
     name.copy(central, 46);
     centrals.push(central);
-    offset += local.length + compressed.length;
+    offset += local.length + compressed.length + descriptorLength;
   }
   const centralBytes = Buffer.concat(centrals);
   const eocd = Buffer.alloc(22);
@@ -76,6 +87,16 @@ test("accepts safe stored and deflated file entries", () => {
   assert.equal(result.valid, true);
   assert.equal(result.entryCount, 2);
   assert.equal(result.entries[1].path, "assets/katia.png");
+});
+
+test("accepts valid data descriptors and rejects descriptor tampering", () => {
+  const valid = zip([{ name: "descriptor.txt", data: "descriptor payload", descriptor: true }]);
+  assert.equal(inspectZipArchive(valid).valid, true);
+  const tampered = Buffer.from(valid);
+  const compressedLength = Buffer.from("descriptor payload").length;
+  const descriptorOffset = 30 + Buffer.byteLength("descriptor.txt") + compressedLength;
+  tampered.writeUInt32LE(0x12345678, descriptorOffset + 4);
+  assert.equal(inspectZipArchive(tampered).reason, "data_descriptor_mismatch");
 });
 
 test("accepts explicit directories with children", () => {
