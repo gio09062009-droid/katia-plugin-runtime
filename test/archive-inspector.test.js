@@ -26,7 +26,7 @@ function zip(entries, options = {}) {
     const directory = entry.name.endsWith("/");
     const madeBy = entry.platform === "unix" ? 0x031e : 0x001e;
     const mode = entry.mode ?? (directory ? 0x41ed : 0x81a4);
-    const external = entry.external ?? (mode << 16) | (directory ? 0x10 : 0);
+    const external = entry.external ?? (((mode << 16) >>> 0) | (directory ? 0x10 : 0));
     const local = Buffer.alloc(30 + name.length);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
@@ -50,7 +50,7 @@ function zip(entries, options = {}) {
     central.writeUInt32LE(compressed.length, 20);
     central.writeUInt32LE(raw.length, 24);
     central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE(external, 38);
+    central.writeUInt32LE(external >>> 0, 38);
     central.writeUInt32LE(offset, 42);
     name.copy(central, 46);
     centrals.push(central);
