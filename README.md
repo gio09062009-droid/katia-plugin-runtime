@@ -86,7 +86,7 @@ This module does **not** write to disk, create directories, set filesystem permi
 
 `src/plugin-package-preparation.js` composes the signed manifest/package verifier, ZIP metadata inspection, and bounded in-memory decompression. It snapshots caller-owned bytes, rejects cryptographic or archive-policy failures, decompresses only within the inspector's per-file/total limits, and verifies actual byte counts and CRC-32 values.
 
-The result is a set of file buffers plus the verified manifest and digest. It is **not** an installed plugin: the module does not write to disk, import modules, execute scripts, register capabilities, or activate plugins. Production use still requires a trusted persistent repository, transactional activation, process isolation, resource/time limits, and an independent security review.
+The result is a set of file buffers plus the verified manifest and digest. This design intentionally holds the archive and decompressed files in memory and makes defensive copies; it is a testable prototype, not a memory-optimized Cloudflare Worker implementation. A production edge adapter needs streaming acquisition/extraction and stricter per-request memory/CPU budgets. It is **not** an installed plugin: the module does not write to disk, import modules, execute scripts, register capabilities, or activate plugins. Production use still requires a trusted persistent repository, transactional activation, process isolation, resource/time limits, and an independent security review.
 
 The end-to-end lifecycle test now uses this preparation pipeline before the in-memory repository simulation.
 
