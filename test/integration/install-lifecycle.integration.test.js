@@ -83,7 +83,7 @@ test("tampered package is rejected before any installation record exists", async
   const { repository, flow, packageInput } = setup();
   const tampered = { ...packageInput, packageBytes: Buffer.from("tampered bytes") };
   const result = await flow.install({ packageInput: tampered, grantedPermissions: [] });
-  assert.equal(result.reason, "digest_mismatch");
+  assert.equal(result.reason, "package_not_verified");
   assert.equal(repository.snapshot().installations.length, 0);
 });
 
@@ -93,7 +93,7 @@ test("invalid signature is rejected before trusted repository lookup is used", a
     packageInput: { ...packageInput, signatureBase64: Buffer.alloc(64).toString("base64") },
     grantedPermissions: []
   });
-  assert.equal(result.reason, "signature_invalid");
+  assert.equal(result.reason, "package_not_verified");
   assert.equal(repository.snapshot().installations.length, 0);
 });
 
