@@ -4,36 +4,37 @@ Isolated runtime security primitives for the Katia plugin ecosystem.
 
 ## Mission 005: permission policy foundation
 
-`src/permission-policy.js` evaluates a plugin action using installation, plugin, approval, and action records. It fails closed unless the installation is enabled, plugin and approval are approved, identity/version/hash values match, granted permissions are a subset of requested permissions, and the action's required permissions are granted.
-
-The evaluator is pure. It performs no I/O and assumes its records were authenticated by the calling service.
+`src/permission-policy.js` evaluates an action using installation, plugin, approval, and action records. It fails closed unless installation is enabled, plugin and approval are approved, identity/version/hash values match, granted permissions are a subset of requested permissions, and the action's required permissions are granted. It is pure and assumes its input records were authenticated by the caller.
 
 ## Mission 006: isolated permission gate
 
-`src/permission-gate.js` wraps the evaluator with an injected repository contract:
-
-- `getInstallation(pluginId)`
-- `getPlugin(pluginId)`
-- `getApproval(pluginId)`
-- `getAction(pluginId, actionId)`, returning an action with its canonical `id`
-
-The gate verifies the returned plugin and action IDs match the exact request. Missing records, malformed requests, repository failures, and mismatched IDs are denied. Repository errors are not exposed.
-
-The repository remains responsible for authenticating records and serving actions from a trusted catalog.
+`src/permission-gate.js` wraps the evaluator with injected repository methods: `getInstallation(pluginId)`, `getPlugin(pluginId)`, `getApproval(pluginId)`, and `getAction(pluginId, actionId)`. It checks exact plugin/action IDs and denies missing records, malformed requests, repository failures, and mismatches. The repository must authenticate records and serve actions from a trusted catalog.
 
 ## Mission 007: package integrity and signed manifests
 
-`src/package-integrity.js` verifies package bytes against a canonical SHA-256 digest in the form `sha256:<64 lowercase hexadecimal characters>`. It rejects malformed inputs and uses a constant-time comparison.
+- `src/package-integrity.js` checks package bytes against a canonical SHA-256 digest.
+- `src/signed-manifest.js` verifies Ed25519 signatures over the exact manifest bytes.
 
-`src/signed-manifest.js` verifies an Ed25519 signature over the exact manifest bytes. The intended order is: obtain the manifest bytes and signature, select a public key from a trusted/pinned key source, verify the signature, then parse those exact verified bytes, validate the manifest schema and policy, and compare the package digest against the manifest.
+The caller must verify the signature before parsing or acting on the same manifest bytes. A valid signature proves that the corresponding private key signed those bytes; it does not prove that the package is harmless or that manifest fields are acceptable.
 
-**Critical trust boundaries:**
-- A public key passed into the verifier is not automatically trusted. The caller must select it from an authenticated/pinned key registry and manage key rotation and revocation safely.
-- The signature is over the exact bytes. Do not parse and reserialize the manifest before verification; after successful verification, parse the same byte sequence that was verified.
-- A valid signature proves that the holder of the corresponding private key signed those bytes. It does not prove the package is harmless or that every manifest field is acceptable.
-- The digest verifier and signature verifier are separate primitives and are not yet wired into a package installation pipeline.
+## Mission 008: trusted keyring policy
 
-Neither primitive parses or executes package contents, provides a sandbox, or connects to production services.
+`src/trusted-keyring.js` builds an immutable in-memory snapshot from key records supplied by the caller. It requires unique canonical key IDs, Ed25519 keys, the `manifest-signing` purpose, explicit active/revoked status, and a valid time window. Verification rejects unknown, revoked, not-yet-valid, expired, or malformed key references before delegating signature verification.
+
+The clock is injectable for deterministic tests. If the clock is unavailable or invalid, verification fails closed. The registry snapshot cannot be mutated through the returned API.
+
+**Critical trust boundary:** this module does not authenticate the registry or distribute keys securely. The records passed to `createTrustedKeyring` must already come from a trusted, authenticated source (for example, a pinned configuration or verified control-plane response). It also does not implement automated key rotation, revocation propagation, rollback protection, or emergency key compromise response. A locally constructed keyring is only as trustworthy as its input.
+
+## Verification order
+
+1. Load trusted key records from an authenticated source.
+2. Construct the keyring and select a key by exact key ID.
+3. Verify the signature over the exact manifest bytes.
+4. Parse those same verified bytes and validate a strict manifest schema and policy.
+5. Compare the package bytes against the manifest's trusted digest.
+6. Only then may a separately designed installation flow consider the package.
+
+These primitives are not yet connected to a package installation pipeline, Worker, D1 database, or plugin execution boundary. They do not execute or sandbox plugin code.
 
 ## Run checks
 
@@ -46,13 +47,12 @@ npm test
 
 ## Remaining work before production
 
-- Define a strict manifest schema, including plugin ID, version, package digest, and permitted metadata.
-- Implement a trusted key registry with rotation, revocation, and key-purpose separation.
+- Define and validate a strict manifest schema.
+- Authenticate and distribute the key registry; design rotation, revocation propagation, rollback protection, and emergency key replacement.
 - Connect signature and digest verification to a controlled package acquisition/install pipeline.
 - Implement an authenticated repository adapter.
-- Validate action inputs and enforce resource/time limits.
-- Apply authorization and integrity checks at every relevant execution boundary.
+- Validate action inputs and enforce resource/time limits at every execution boundary.
 - Add integration tests against a disposable test database and staging service.
-- Perform independent security review before any production rollout.
+- Obtain independent security review before any production rollout.
 
-No deployed Worker, D1 database, plugin store, or live Katia environment is modified by these missions. The code here does not execute plugin code.
+No deployed Worker, D1 database, plugin store, or live Katia environment is modified by these missions.
