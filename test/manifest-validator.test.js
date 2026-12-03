@@ -105,6 +105,16 @@ test("rejects action catalogs above the bounded size", () => {
   ));
 });
 
+test("rejects sparse permission and action arrays", () => {
+  const permissions = new Array(1);
+  const actions = new Array(1);
+  assert.equal(validatePluginManifest({ ...validManifest(), permissions }).valid, false);
+  assert.equal(validatePluginManifest({ ...validManifest(), actions }).valid, false);
+  assert.equal(validatePluginManifest({
+    ...validManifest(), actions: [{ id: "notify", requiredPermissions: new Array(1) }]
+  }).valid, false);
+});
+
 test("rejects malformed and duplicate permission names", () => {
   const result = validatePluginManifest({
     ...validManifest(),
