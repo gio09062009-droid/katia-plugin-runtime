@@ -126,12 +126,19 @@ test("rejects accessors, class instances, prototype keys, and cycles", async () 
   }
   const cyclic = {};
   cyclic.self = cyclic;
+  const accessorArray = [];
+  Object.defineProperty(accessorArray, 0, {
+    enumerable: true,
+    get() { throw new Error("array getter must not run"); }
+  });
+  accessorArray.length = 1;
 
   for (const input of [
     accessor,
     new CustomInput(),
     JSON.parse('{"__proto__":{"polluted":true}}'),
-    cyclic
+    cyclic,
+    { values: accessorArray }
   ]) {
     assert.equal(
       (await dispatcher.dispatch(request({ input }))).reason,
