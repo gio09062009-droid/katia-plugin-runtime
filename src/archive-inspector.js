@@ -116,6 +116,7 @@ export function inspectZipArchive(input, suppliedLimits = {}) {
     if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) return deny("zip64_unsupported");
     if ((flags & ~0x080e) !== 0 || has(flags, 0x0001) || has(flags, 0x0040) || has(flags, 0x2000)) return deny("archive_feature_unsupported");
     if (method !== 0 && method !== 8) return deny("compression_method_unsupported");
+    if (method === 0 && compressedSize !== uncompressedSize) return deny("stored_size_mismatch");
     if (method === 0 && has(flags, 0x0006)) return deny("stored_compression_flags_invalid");
 
     const nameBytes = buffer.subarray(cursor + 46, cursor + 46 + nameLength);
@@ -200,6 +201,7 @@ export function inspectZipArchive(input, suppliedLimits = {}) {
       path: checked.path,
       kind: isDirectory ? "directory" : "file",
       compressionMethod: method,
+      dataOffset: dataStart,
       compressedSize,
       uncompressedSize,
       crc32

@@ -17,10 +17,12 @@ export function createZipFixture(entries, options = {}) {
     const name = Buffer.from(entry.name, entry.encoding === "ascii" ? "ascii" : "utf8");
     const raw = Buffer.from(entry.data ?? "");
     const method = entry.method ?? 0;
-    const compressed = method === 8 ? deflateRawSync(raw) : raw;
+    const compressed = entry.compressedOverride ? Buffer.from(entry.compressedOverride) :
+      (method === 8 ? deflateRawSync(raw) : raw);
     const useDescriptor = entry.descriptor === true;
     const flags = entry.flags ?? (0x0800 | (useDescriptor ? 0x0008 : 0));
-    const crc = crc32(raw);
+    const crc = entry.crcOverride ?? crc32(raw);
+    const declaredUncompressed = entry.uncompressedSizeOverride ?? raw.length;
     const directory = entry.name.endsWith("/");
     const madeBy = entry.platform === "unix" || entry.platform === "mac" ? 0x031e : 0x001e;
     const mode = entry.mode ?? (directory ? 0x41ed : 0x81a4);
@@ -32,7 +34,7 @@ export function createZipFixture(entries, options = {}) {
     local.writeUInt16LE(method, 8);
     local.writeUInt32LE(useDescriptor ? 0 : crc, 14);
     local.writeUInt32LE(useDescriptor ? 0 : compressed.length, 18);
-    local.writeUInt32LE(useDescriptor ? 0 : raw.length, 22);
+    local.writeUInt32LE(useDescriptor ? 0 : declaredUncompressed, 22);
     local.writeUInt16LE(name.length, 26);
     name.copy(local, 30);
     compressed.copy(local, 30 + name.length);
@@ -43,7 +45,7 @@ export function createZipFixture(entries, options = {}) {
       descriptor.writeUInt32LE(0x08074b50, 0);
       descriptor.writeUInt32LE(crc, 4);
       descriptor.writeUInt32LE(compressed.length, 8);
-      descriptor.writeUInt32LE(raw.length, 12);
+      descriptor.writeUInt32LE(declaredUncompressed, 12);
       locals.push(descriptor);
       descriptorLength = descriptor.length;
     }
@@ -56,7 +58,7 @@ export function createZipFixture(entries, options = {}) {
     central.writeUInt16LE(method, 10);
     central.writeUInt32LE(crc, 16);
     central.writeUInt32LE(compressed.length, 20);
-    central.writeUInt32LE(raw.length, 24);
+    central.writeUInt32LE(declaredUncompressed, 24);
     central.writeUInt16LE(name.length, 28);
     central.writeUInt32LE(external >>> 0, 38);
     central.writeUInt32LE(offset, 42);
