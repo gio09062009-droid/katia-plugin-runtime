@@ -28,6 +28,18 @@ test("rejects a corrupt deflate stream", () => {
   assert.equal(result.reason, "entry_decompression_failed");
 });
 
+test("caps decompression output even when the archive declares a smaller size", () => {
+  const payload = Buffer.alloc(4096);
+  for (let i = 0; i < payload.length; i++) payload[i] = (i * 73 + 19) & 0xff;
+  const archive = createZipFixture([{
+    name: "oversized-output.bin", data: payload, method: 8,
+    uncompressedSizeOverride: 1
+  }]);
+  const result = extractZipArchiveToMemory(archive);
+  assert.equal(result.valid, false);
+  assert.equal(result.reason, "entry_decompression_failed");
+});
+
 test("rejects payloads whose CRC differs from signed archive metadata", () => {
   const archive = createZipFixture([{
     name: "tampered.bin", data: "payload", crcOverride: 0x12345678
