@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createPermissionGate } from "../src/permission-gate.js";
+
+const records = () => ({
+  installation: {
+    enabled: true,
+    pluginId: "example.plugin",
+    version: "1.2.0",
+    hash: "sha256:trusted-package",
+    grantedPermissions: ["profile.read", "chat.reply"]
+  },
+  plugin: {
+    id: "example.plugin",
+    version: "1.2.0",
+    hash: "sha256:trusted-package",
+    status: "approved",
+    requestedPermissions: ["profile.read", "chat.reply", "storage.read"]
+  },
+  approval: {
+    pluginId: "example.plugin",
+    version: "1.2.0",
+    hash: "sha256:trusted-package",
+    status: "approved"
+  },
+  action: { requiredPermissions: ["profile.read"] }
+});
+
+const makeRepository = (data = records()) => ({
+  getInstallation: async () => data.installation,
+  getPlugin: async () => data.plugin,
+  getApproval: async () => data.approval,
+  getAction: async () => data.action
+});
+
+test("authorizes using records loaded by the injected repository", async () => {
+  const gate = createPermissionGate(makeRepository());
+  assert.deepEqual(await gate.authorize({
+    pluginId: "example.plugin",
+    actionId: "profile.lookup"
+  }), { allowed: true, reason: "authorized" });
+});
+
+test("denies invalid request identifiers before repository access", async () => {
+  let calls = 0;
+  const repository = Object.fromEntries([
+    "getInstallation", "getPlugin", "getApproval", "getAction"
+  ].map((name) => [name, async () => { calls += 1; return {}; }]));
+  const gate = createPermissionGate(repository);
+
+  assert.equal((await gate.authorize({
+    pluginId: " example.plugin",
+    actionId: "profile.lookup"
+  })).reason, "invalid_request");
+  assert.equal(calls, 0);
+});
+
+test("denies when any trusted record is missing", async () => {
+  const data = records();
+  data.approval = null;
+  const gate = createPermissionGate(makeRepository(data));
+  assert.equal((await gate.authorize({
+    pluginId: "example.plugin",
+    actionId: "profile.lookup"
+  })).reason, "trusted_record_missing");
+});
+
+test("denies when the requested action needs an ungranted permission", async () => {
+  const data = records();
+  data.action.requiredPermissions = ["storage.write"];
+  const gate = createPermissionGate(makeRepository(data));
+  assert.equal((await gate.authorize({
+    pluginId: "example.plugin",
+    actionId: "profile.lookup"
+  })).reason, "permission_not_granted");
+});
+
+test("denies on repository errors without exposing internal details", async () => {
+  const repository = makeRepository();
+  repository.getApproval = async () => { throw new Error("database secret"); };
+  const gate = createPermissionGate(repository);
+  assert.deepEqual(await gate.authorize({
+    pluginId: "example.plugin",
+    actionId: "profile.lookup"
+  }), { allowed: false, reason: "trusted_record_unavailable" });
+});
+
+test("requires the complete repository contract", () => {
+  assert.throws(() => createPermissionGate({}), {
+    name: "TypeError",
+    message: "repository_contract_invalid"
+  });
+});
