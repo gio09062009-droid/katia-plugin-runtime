@@ -64,7 +64,7 @@ These integration tests use deterministic local fixtures and in-memory state. Th
 
 ## Mission 013: metadata-only ZIP archive inspection
 
-`src/archive-inspector.js` inspects ZIP central-directory and local-header metadata without extracting or decompressing content. It rejects unsafe paths (traversal, absolute paths, drive paths, backslashes, control characters, reserved device names), duplicate/case-colliding paths, file/directory prefix conflicts, symlinks and special files, encryption, unsupported compression features, ZIP64, malformed local/central metadata, overlapping entries, and resource-limit violations.
+`src/archive-inspector.js` inspects ZIP central-directory and local-header metadata without extracting or decompressing content. It rejects unsafe paths (traversal, absolute paths, drive paths, backslashes, control characters, reserved device names), duplicate/case-colliding paths, file/directory prefix conflicts, symlinks, special files, privileged Unix mode bits, and Windows reparse points, encryption, unsupported compression features, ZIP64, malformed local/central metadata, overlapping entries, and resource-limit violations.
 
 Default limits: 25 MiB archive, 500 entries, 5 MiB per file, 50 MiB total uncompressed size, 100:1 compression ratio, 1,024-byte paths, 255-byte path segments, and 16 path segments. Paths are checked for NFC-normalized, case-insensitive collisions and Windows trailing-dot/space hazards. Limits can be tightened by the caller.
 
