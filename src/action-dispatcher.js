@@ -1,6 +1,6 @@
 const deny = (reason) => ({ ok: false, reason });
 const isIdentifier = (value) =>
-  typeof value === "string" && value.length > 0 && value.trim() === value && !/[\\u0000-\\u001f\\u007f]/.test(value);
+  typeof value === "string" && value.length > 0 && value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value);
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 function cloneJson(value, state, depth = 0) {
