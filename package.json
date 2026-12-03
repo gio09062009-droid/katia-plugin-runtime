@@ -1,14 +1,14 @@
 {
   "name": "katia-plugin-runtime",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Isolated, fail-closed policy primitives for the Katia plugin runtime.",
+  "description": "Isolated, fail-closed permission policy and test integration gate for the Katia plugin runtime.",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/permission-policy.js && node --check test/permission-policy.test.js"
+    "check": "node --check src/permission-policy.js && node --check src/permission-gate.js && node --check test/permission-policy.test.js && node --check test/permission-gate.test.js"
   }
 }
