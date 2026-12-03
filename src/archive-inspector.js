@@ -5,6 +5,7 @@ const DEFAULT_LIMITS = Object.freeze({
   maxTotalUncompressedBytes: 50 * 1024 * 1024,
   maxCompressionRatio: 100,
   maxPathBytes: 1024,
+  maxPathSegmentBytes: 255,
   maxPathDepth: 16
 });
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -21,7 +22,7 @@ function decodeName(bytes, utf8) {
   }
 }
 
-function validatePath(name, isDirectory, maxPathBytes, maxPathDepth) {
+function validatePath(name, isDirectory, maxPathBytes, maxPathSegmentBytes, maxPathDepth) {
   if (typeof name !== "string" || name.length === 0 || name.includes("\0") ||
       name.includes("\\") || name.startsWith("/") || /^[a-zA-Z]:/.test(name) ||
       new TextEncoder().encode(name).byteLength > maxPathBytes) return null;
@@ -30,7 +31,8 @@ function validatePath(name, isDirectory, maxPathBytes, maxPathDepth) {
   if (!path || path.endsWith("/")) return null;
   const parts = path.split("/");
   if (parts.length > maxPathDepth || parts.some((part) =>
-    !part || part === "." || part === ".." || part.includes(":") ||
+    !part || part === "." || part === ".." || part.includes(":") || part.endsWith(".") || part.endsWith(" ") ||
+    new TextEncoder().encode(part).byteLength > maxPathSegmentBytes ||
     /[\u0000-\u001f\u007f]/.test(part) ||
     /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)
   )) return null;
@@ -130,10 +132,10 @@ export function inspectZipArchive(input, suppliedLimits = {}) {
     const dosDirectory = has(externalAttributes & 0xffff, 0x0010);
     const isDirectory = name.endsWith("/") || modeType === 0x4000 || dosDirectory;
     if (isDirectory !== name.endsWith("/")) return deny("directory_name_mismatch");
-    const checked = validatePath(name, isDirectory, limits.maxPathBytes, limits.maxPathDepth);
+    const checked = validatePath(name, isDirectory, limits.maxPathBytes, limits.maxPathSegmentBytes, limits.maxPathDepth);
     if (!checked) return deny("unsafe_entry_path");
 
-    const canonical = checked.path.toLowerCase();
+    const canonical = checked.path.normalize("NFC").toLowerCase();
     if (seen.has(canonical)) return deny("duplicate_entry_path");
     seen.set(canonical, isDirectory);
 
