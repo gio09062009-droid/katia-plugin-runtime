@@ -107,7 +107,7 @@ test("repository failures fail closed without leaking errors", async () => {
       async getApproval() { return {}; }, async createInstallation() { return {}; },
       async setInstallationEnabled() { throw new Error("private database details"); }
     },
-    permissionGate: { async authorize() { return { allowed: true }; } }
+    permissionGate: { async authorizeActivation() { return { allowed: true }; } }
   });
   assert.equal((await flow.install({ grantedPermissions: [] })).reason, "installation_repository_unavailable");
   assert.equal((await flow.activate({ pluginId: manifest.pluginId, actionId: "x", consent: true })).reason,
