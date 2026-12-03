@@ -70,6 +70,12 @@ Default limits: 25 MiB archive, 500 entries, 5 MiB per file, 50 MiB total uncomp
 
 **Important boundary:** this is metadata inspection only. It does not decompress data, verify CRCs, extract files, prevent runtime races, or sandbox content. A future extractor must independently enforce the inspected path and size constraints while writing into a fresh isolated directory, reject links, use exclusive file creation, and verify actual byte counts and hashes during extraction. This module is not an installer and is not connected to production.
 
+## Mission 014: combined signed-package and archive verification
+
+`src/plugin-package-verification.js` composes the signed manifest/package digest verifier with the metadata-only ZIP inspector. It copies the manifest and package bytes first, then verifies signature, schema and digest, and finally inspects archive metadata against the same package snapshot. It returns a verified manifest, digest, and bounded archive-entry summary only when both stages pass.
+
+This is still a pre-install verification stage. It does not decompress, extract, verify CRC payloads, write files, or execute plugin code. The archive inspector's limits and all caveats continue to apply. The test ZIP builder under `test/helpers` exists only to produce deterministic fixtures and is not production code.
+
 ## Run checks
 
 Requires Node.js 22 or newer.
