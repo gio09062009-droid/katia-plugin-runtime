@@ -17,10 +17,11 @@ export function createZipFixture(entries, options = {}) {
     const name = Buffer.from(entry.name, entry.encoding === "ascii" ? "ascii" : "utf8");
     const raw = Buffer.from(entry.data ?? "");
     const method = entry.method ?? 0;
-    const compressed = method === 8 ? deflateRawSync(raw) : raw;
+    const compressed = entry.compressedOverride ? Buffer.from(entry.compressedOverride) :
+      (method === 8 ? deflateRawSync(raw) : raw);
     const useDescriptor = entry.descriptor === true;
     const flags = entry.flags ?? (0x0800 | (useDescriptor ? 0x0008 : 0));
-    const crc = crc32(raw);
+    const crc = entry.crcOverride ?? crc32(raw);
     const directory = entry.name.endsWith("/");
     const madeBy = entry.platform === "unix" || entry.platform === "mac" ? 0x031e : 0x001e;
     const mode = entry.mode ?? (directory ? 0x41ed : 0x81a4);
