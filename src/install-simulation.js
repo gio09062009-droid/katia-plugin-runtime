@@ -1,9 +1,9 @@
 const deny = (reason) => ({ ok: false, reason });
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const isStringList = (value) => Array.isArray(value) && value.every((item) => typeof item === "string" && item.length > 0 && item.trim() === item) && new Set(value).size === value.length;
+const isStringList = (value) => Array.isArray(value) && Object.keys(value).length === value.length && value.every((item) => typeof item === "string" && item.length > 0 && item.trim() === item) && new Set(value).size === value.length;
 const isSubset = (subset, superset) => subset.every((item) => superset.includes(item));
 const isActionCatalog = (actions) =>
-  Array.isArray(actions) && actions.length <= 64 &&
+  Array.isArray(actions) && Object.keys(actions).length === actions.length && actions.length <= 64 &&
   actions.every((item) => isRecord(item) && Object.keys(item).length === 2 &&
     typeof item.id === "string" && item.id.length > 0 && item.id.trim() === item.id &&
     isStringList(item.requiredPermissions)) &&
