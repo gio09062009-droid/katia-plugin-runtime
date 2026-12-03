@@ -6,7 +6,7 @@ Isolated runtime security primitives for the Katia plugin ecosystem.
 
 `src/permission-policy.js` evaluates a plugin action using installation, plugin, approval, and action records. It fails closed unless the installation is enabled, plugin and approval are approved, identity/version/hash values match, granted permissions are a subset of requested permissions, and the action's required permissions are granted.
 
-The evaluator is pure. It performs no I/O and assumes records were authenticated by the calling service.
+The evaluator is pure. It performs no I/O and assumes its records were authenticated by the calling service.
 
 ## Mission 006: isolated permission gate
 
@@ -21,13 +21,19 @@ The gate verifies the returned plugin and action IDs match the exact request. Mi
 
 The repository remains responsible for authenticating records and serving actions from a trusted catalog.
 
-## Mission 007: package integrity primitive
+## Mission 007: package integrity and signed manifests
 
-`src/package-integrity.js` verifies package bytes against a canonical SHA-256 digest in the form `sha256:<64 lowercase hexadecimal characters>`. It rejects malformed inputs and uses a constant-time comparison for equal-length digest strings.
+`src/package-integrity.js` verifies package bytes against a canonical SHA-256 digest in the form `sha256:<64 lowercase hexadecimal characters>`. It rejects malformed inputs and uses a constant-time comparison.
 
-**Critical trust boundary:** the expected digest must come from an authenticated, trusted source, such as a verified signed release manifest. A digest supplied by the same untrusted source as the package proves nothing about authenticity. This primitive does not verify signatures or establish trust in the expected digest. It does not parse or execute packages and is not a sandbox.
+`src/signed-manifest.js` verifies an Ed25519 signature over the exact manifest bytes. The intended order is: obtain the manifest bytes and signature, select a public key from a trusted/pinned key source, verify the signature, then parse those exact verified bytes, validate the manifest schema and policy, and compare the package digest against the manifest.
 
-The package integrity verifier is currently a standalone primitive; it is not yet wired into the permission gate or a package installation pipeline.
+**Critical trust boundaries:**
+- A public key passed into the verifier is not automatically trusted. The caller must select it from an authenticated/pinned key registry and manage key rotation and revocation safely.
+- The signature is over the exact bytes. Do not parse and reserialize the manifest before verification; after successful verification, parse the same byte sequence that was verified.
+- A valid signature proves that the holder of the corresponding private key signed those bytes. It does not prove the package is harmless or that every manifest field is acceptable.
+- The digest verifier and signature verifier are separate primitives and are not yet wired into a package installation pipeline.
+
+Neither primitive parses or executes package contents, provides a sandbox, or connects to production services.
 
 ## Run checks
 
@@ -40,8 +46,9 @@ npm test
 
 ## Remaining work before production
 
-- Define and verify an authenticated release-manifest/signature format.
-- Connect package digest verification to a trusted package acquisition pipeline.
+- Define a strict manifest schema, including plugin ID, version, package digest, and permitted metadata.
+- Implement a trusted key registry with rotation, revocation, and key-purpose separation.
+- Connect signature and digest verification to a controlled package acquisition/install pipeline.
 - Implement an authenticated repository adapter.
 - Validate action inputs and enforce resource/time limits.
 - Apply authorization and integrity checks at every relevant execution boundary.
