@@ -48,7 +48,7 @@ function cloneJson(value, state, depth = 0) {
     }
     output = Object.create(null);
     for (const key of keys) {
-      if (!key || key.length > 64 || /[\\u0000-\\u001f\\u007f]/.test(key) || key === "__proto__" || key === "prototype" || key === "constructor") {
+      if (!key || key.length > 64 || /[\u0000-\u001f\u007f]/.test(key) || key === "__proto__" || key === "prototype" || key === "constructor") {
         throw new TypeError("json_object_key_invalid");
       }
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
