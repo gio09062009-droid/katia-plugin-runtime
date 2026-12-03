@@ -100,6 +100,15 @@ test("denies an action when a required permission was not granted", () => {
   assert.equal(evaluatePluginPermission(input).reason, "permission_not_granted");
 });
 
+test("denies sparse permission and action declaration arrays", () => {
+  const input = validInput();
+  input.plugin.requestedPermissions = new Array(1);
+  assert.equal(evaluatePluginPermission(input).reason, "invalid_permission_list");
+  const next = validInput();
+  next.plugin.actions = new Array(1);
+  assert.equal(evaluatePluginPermission(next).reason, "invalid_action_catalog");
+});
+
 test("denies malformed permission lists and duplicate entries", () => {
   for (const mutate of [
     (input) => { input.plugin.requestedPermissions = "profile.read"; },
