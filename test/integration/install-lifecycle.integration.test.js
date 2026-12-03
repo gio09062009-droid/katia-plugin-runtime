@@ -2,16 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { createTrustedKeyring } from "../../src/trusted-keyring.js";
-import { verifyPluginPackage } from "../../src/package-verification.js";
+import { verifyInstallablePluginPackage } from "../../src/plugin-package-verification.js";
 import { createPermissionGate } from "../../src/permission-gate.js";
 import { createInstallSimulation } from "../../src/install-simulation.js";
 import { createMemoryRepository } from "../helpers/memory-repository.js";
+import { createZipFixture } from "../helpers/zip-fixture.js";
 
 const NOW = 1_800_000_000_000;
 const KEY_ID = "katia-integration-key";
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const publicKeyPem = publicKey.export({ type: "spki", format: "pem" });
-const packageBytes = Buffer.from("fixture package bytes; never executed");
+const packageBytes = createZipFixture([{ name: "plugin.js", data: "fixture bytes; never executed" }]);
 const packageDigest = "sha256:" + createHash("sha256").update(packageBytes).digest("hex");
 const manifest = {
   schema: 1,
@@ -45,7 +46,7 @@ function setup({ pluginStatus = "approved", approvalStatus = "approved",
   });
   const permissionGate = createPermissionGate(repository);
   const flow = createInstallSimulation({
-    verifyPackage: (input) => verifyPluginPackage({ ...input, keyring }),
+    verifyPackage: (input) => verifyInstallablePluginPackage({ ...input, keyring }),
     repository,
     permissionGate
   });
