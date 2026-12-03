@@ -16,6 +16,17 @@ function gate(allowed = true) {
   };
 }
 
+test("rejects handler configuration with accessor or extra properties", () => {
+  const { permissionGate } = gate();
+  const accessor = { pluginId: "com.katia.demo", actionId: "run" };
+  Object.defineProperty(accessor, "handler", { enumerable: true, get() { throw new Error("getter"); } });
+  assert.throws(() => createActionDispatcher({ permissionGate, handlers: [accessor] }),
+    /host_handler_record_invalid/);
+  const extra = { pluginId: "com.katia.demo", actionId: "run", handler: async () => true, extra: true };
+  assert.throws(() => createActionDispatcher({ permissionGate, handlers: [extra] }),
+    /host_handler_record_invalid/);
+});
+
 test("dispatches only through a registered host handler after authorization", async () => {
   const { permissionGate, state } = gate();
   let handlerCalls = 0;
@@ -65,6 +76,19 @@ test("authorization is checked on every invocation", async () => {
   assert.equal((await dispatcher.dispatch({ pluginId: "com.katia.demo", actionId: "ping" })).reason,
     "action_not_authorized");
   assert.equal(calls, 2);
+});
+
+test("rejects control characters in action identifiers before authorization", async () => {
+  const { permissionGate, state } = gate();
+  const dispatcher = createActionDispatcher({
+    permissionGate,
+    handlers: [{ pluginId: "com.katia.demo", actionId: "run", handler: async () => true }]
+  });
+  const result = await dispatcher.dispatch({
+    pluginId: "com.katia.demo\u0000.other", actionId: "run"
+  });
+  assert.equal(result.reason, "invalid_action_request");
+  assert.equal(state.calls, 0);
 });
 
 test("rejects invalid, cyclic, oversized, and accessor-based inputs", async () => {
