@@ -2,7 +2,7 @@ import { evaluatePluginPermission } from "./permission-policy.js";
 
 const deny = (reason) => ({ allowed: false, reason });
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const isIdentifier = (value) => typeof value === "string" && value.length > 0 && value.trim() === value;
+const isIdentifier = (value) => typeof value === "string" && value.length > 0 && value.trim() === value && !/[\\u0000-\\u001f\\u007f]/.test(value);
 
 /**
  * The injected repository must authenticate records and provide atomic state
