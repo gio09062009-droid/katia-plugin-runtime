@@ -124,7 +124,7 @@ export function inspectZipArchive(input, suppliedLimits = {}) {
     const name = decodeName(nameBytes, has(flags, 0x0800));
     if (!name) return deny("entry_name_encoding_invalid");
 
-    const unixPlatform = (madeBy >>> 8) === 3;
+    const unixPlatform = [3, 19].includes(madeBy >>> 8);
     const dosAttributes = externalAttributes & 0xffff;
     if (has(dosAttributes, 0x0400)) return deny("reparse_point_unsupported");
     const modeType = unixPlatform ? ((externalAttributes >>> 16) & 0xf000) : 0;
