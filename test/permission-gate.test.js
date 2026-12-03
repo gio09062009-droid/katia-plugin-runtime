@@ -15,7 +15,8 @@ const records = () => ({
     version: "1.2.0",
     hash: "sha256:trusted-package",
     status: "approved",
-    requestedPermissions: ["profile.read", "chat.reply", "storage.read"]
+    requestedPermissions: ["profile.read", "chat.reply", "storage.read"],
+    actions: [{ id: "profile.lookup", requiredPermissions: ["profile.read"] }]
   },
   approval: {
     pluginId: "example.plugin",
@@ -52,6 +53,21 @@ test("denies invalid request identifiers and null request before repository acce
   assert.equal((await gate.authorize({
     pluginId: " example.plugin",
     actionId: "profile.lookup"
+  })).reason, "invalid_request");
+  assert.equal(calls, 0);
+});
+
+test("rejects control characters in plugin and action identifiers", async () => {
+  let calls = 0;
+  const repository = Object.fromEntries([
+    "getInstallation", "getPlugin", "getApproval", "getAction"
+  ].map((name) => [name, async () => { calls++; return {}; }]));
+  const gate = createPermissionGate(repository);
+  assert.equal((await gate.authorize({
+    pluginId: "example.plugin\u0000evil", actionId: "profile.lookup"
+  })).reason, "invalid_request");
+  assert.equal((await gate.authorize({
+    pluginId: "example.plugin", actionId: "profile.\u007flookup"
   })).reason, "invalid_request");
   assert.equal(calls, 0);
 });
@@ -116,6 +132,7 @@ test("activation authorization rejects an already enabled installation", async (
 test("denies when the requested action needs an ungranted permission", async () => {
   const data = records();
   data.action.requiredPermissions = ["storage.write"];
+  data.plugin.actions[0].requiredPermissions = ["storage.write"];
   const gate = createPermissionGate(makeRepository(data));
   assert.equal((await gate.authorize({
     pluginId: "example.plugin",

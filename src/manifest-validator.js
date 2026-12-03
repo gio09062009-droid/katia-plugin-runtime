@@ -2,12 +2,14 @@ const PLUGIN_ID = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:[.-][a
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const SHA256 = /^sha256:[a-f0-9]{64}$/;
 const PERMISSION = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*)+$/;
+const ACTION_ID = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const ALLOWED_FIELDS = new Set([
   "schema",
   "pluginId",
   "version",
   "packageDigest",
   "permissions",
+  "actions",
   "name",
   "description"
 ]);
@@ -51,6 +53,7 @@ export function validatePluginManifest(manifest) {
 
   if (
     !Array.isArray(manifest.permissions) ||
+    Object.keys(manifest.permissions).length !== manifest.permissions.length ||
     manifest.permissions.length < 1 ||
     manifest.permissions.length > 32
   ) {
@@ -66,6 +69,53 @@ export function validatePluginManifest(manifest) {
         seen.add(permission);
       }
     });
+  }
+
+  if (manifest.actions !== undefined) {
+    if (!Array.isArray(manifest.actions) || Object.keys(manifest.actions).length !== manifest.actions.length || manifest.actions.length > 64) {
+      errors.push(issue("actions", "invalid_action_catalog"));
+    } else {
+      const actionIds = new Set();
+      manifest.actions.forEach((action, index) => {
+        const path = "actions[" + index + "]";
+        if (action === null || typeof action !== "object" || Array.isArray(action) ||
+            (Object.getPrototypeOf(action) !== Object.prototype && Object.getPrototypeOf(action) !== null) ||
+            Reflect.ownKeys(action).length !== 2) {
+          errors.push(issue(path, "action_object_required"));
+          return;
+        }
+        for (const key of Object.keys(action)) {
+          if (key !== "id" && key !== "requiredPermissions") {
+            errors.push(issue(path + "." + key, "unknown_action_field"));
+          }
+        }
+        if (typeof action.id !== "string" || !ACTION_ID.test(action.id)) {
+          errors.push(issue(path + ".id", "invalid_action_id"));
+        } else if (actionIds.has(action.id)) {
+          errors.push(issue(path + ".id", "duplicate_action_id"));
+        } else {
+          actionIds.add(action.id);
+        }
+        const required = action.requiredPermissions;
+        if (!Array.isArray(required) || Object.keys(required).length !== required.length || required.length > 32) {
+          errors.push(issue(path + ".requiredPermissions", "invalid_action_permission_list"));
+        } else {
+          const seenPermissions = new Set();
+          required.forEach((permission, permissionIndex) => {
+            if (typeof permission !== "string" || !PERMISSION.test(permission)) {
+              errors.push(issue(path + ".requiredPermissions[" + permissionIndex + "]", "invalid_permission"));
+            } else if (seenPermissions.has(permission)) {
+              errors.push(issue(path + ".requiredPermissions[" + permissionIndex + "]", "duplicate_permission"));
+            } else {
+              seenPermissions.add(permission);
+              if (!Array.isArray(manifest.permissions) || !manifest.permissions.includes(permission)) {
+                errors.push(issue(path + ".requiredPermissions[" + permissionIndex + "]", "action_permission_not_declared"));
+              }
+            }
+          });
+        }
+      });
+    }
   }
 
   if (manifest.name !== undefined &&

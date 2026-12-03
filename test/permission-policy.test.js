@@ -15,7 +15,8 @@ const validInput = () => ({
     version: "1.2.0",
     hash: "sha256:trusted-package",
     status: "approved",
-    requestedPermissions: ["profile.read", "chat.reply", "storage.read"]
+    requestedPermissions: ["profile.read", "chat.reply", "storage.read"],
+    actions: [{ id: "profile.lookup", requiredPermissions: ["profile.read"] }]
   },
   approval: {
     pluginId: "example.plugin",
@@ -24,6 +25,7 @@ const validInput = () => ({
     status: "approved"
   },
   action: {
+    id: "profile.lookup",
     requiredPermissions: ["profile.read"]
   }
 });
@@ -74,10 +76,38 @@ test("denies grants that exceed the plugin's requested permissions", () => {
   assert.equal(evaluatePluginPermission(input).reason, "grant_exceeds_request");
 });
 
+test("denies actions absent from the signed manifest catalog", () => {
+  const input = validInput();
+  input.action.id = "profile.delete";
+  assert.equal(evaluatePluginPermission(input).reason, "action_not_declared");
+});
+
+test("denies action records whose permissions differ from the signed manifest", () => {
+  const input = validInput();
+  input.action.requiredPermissions = ["chat.reply"];
+  assert.equal(evaluatePluginPermission(input).reason, "action_manifest_mismatch");
+});
+
+test("denies malformed signed action catalogs", () => {
+  const input = validInput();
+  input.plugin.actions = [{ id: "profile.lookup", requiredPermissions: ["profile.read", "profile.read"] }];
+  assert.equal(evaluatePluginPermission(input).reason, "invalid_action_catalog");
+});
+
 test("denies an action when a required permission was not granted", () => {
   const input = validInput();
   input.action.requiredPermissions = ["storage.read"];
+  input.plugin.actions[0].requiredPermissions = ["storage.read"];
   assert.equal(evaluatePluginPermission(input).reason, "permission_not_granted");
+});
+
+test("denies sparse permission and action declaration arrays", () => {
+  const input = validInput();
+  input.plugin.requestedPermissions = new Array(1);
+  assert.equal(evaluatePluginPermission(input).reason, "invalid_permission_list");
+  const next = validInput();
+  next.plugin.actions = new Array(1);
+  assert.equal(evaluatePluginPermission(next).reason, "invalid_action_catalog");
 });
 
 test("denies malformed permission lists and duplicate entries", () => {
@@ -103,5 +133,6 @@ test("denies identity strings padded with whitespace", () => {
 test("allows an action requiring no permissions when all records are valid", () => {
   const input = validInput();
   input.action.requiredPermissions = [];
+  input.plugin.actions[0].requiredPermissions = [];
   assert.equal(evaluatePluginPermission(input).allowed, true);
 });

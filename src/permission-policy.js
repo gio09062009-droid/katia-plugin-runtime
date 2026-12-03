@@ -5,11 +5,22 @@ const isNonEmptyString = (value) =>
 
 const isPermissionList = (value) =>
   Array.isArray(value) &&
+  Object.keys(value).length === value.length &&
   value.every(isNonEmptyString) &&
   new Set(value).size === value.length;
 
 const isSubset = (subset, superset) =>
   subset.every((permission) => superset.includes(permission));
+const sameSet = (left, right) =>
+  left.length === right.length && isSubset(left, right);
+const isActionCatalog = (actions) =>
+  Array.isArray(actions) && Object.keys(actions).length === actions.length && actions.length <= 64 &&
+  actions.every((item) => item && typeof item === "object" && !Array.isArray(item) &&
+    Object.keys(item).length === 2 &&
+    (Object.getPrototypeOf(item) === Object.prototype || Object.getPrototypeOf(item) === null) &&
+    typeof item.id === "string" && isNonEmptyString(item.id) &&
+    isPermissionList(item.requiredPermissions)) &&
+  new Set(actions.map((item) => item.id)).size === actions.length;
 
 const deny = (reason) => ({ allowed: false, reason });
 
@@ -74,6 +85,20 @@ export function evaluatePluginPermission(input) {
     !isPermissionList(required)
   ) {
     return deny("invalid_permission_list");
+  }
+
+  if (!isActionCatalog(plugin.actions)) {
+    return deny("invalid_action_catalog");
+  }
+  const declaredAction = plugin.actions.find((item) => item.id === action.id);
+  if (!declaredAction) {
+    return deny("action_not_declared");
+  }
+  if (!isPermissionList(required)) {
+    return deny("invalid_permission_list");
+  }
+  if (!sameSet(declaredAction.requiredPermissions, required)) {
+    return deny("action_manifest_mismatch");
   }
 
   if (!isSubset(granted, requested)) {

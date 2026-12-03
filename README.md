@@ -8,7 +8,7 @@ Isolated runtime security primitives for the Katia plugin ecosystem.
 
 ## Mission 006: isolated permission gate
 
-`src/permission-gate.js` wraps the evaluator with injected repository methods: `getInstallation(pluginId)`, `getPlugin(pluginId)`, `getApproval(pluginId)`, and `getAction(pluginId, actionId)`. It checks exact plugin/action IDs, binds each action record to the requesting plugin ID, and denies missing records, malformed requests, repository failures, and mismatches. Its activation preflight evaluates a disabled installation as a local candidate without changing persisted state. The repository must authenticate records and serve actions from a trusted catalog.
+`src/permission-gate.js` wraps the evaluator with injected repository methods: `getInstallation(pluginId)`, `getPlugin(pluginId)`, `getApproval(pluginId)`, and `getAction(pluginId, actionId)`. It checks exact plugin/action IDs, binds each action record to the requesting plugin ID, and requires its permission list to match the action declaration in the signed manifest catalog stored with the trusted plugin record. It denies missing records, malformed requests, repository failures, and mismatches. Its activation preflight evaluates a disabled installation as a local candidate without changing persisted state. The repository must authenticate records and serve actions from a trusted catalog.
 
 ## Missions 007–008: signatures and trusted keys
 
@@ -20,9 +20,9 @@ The caller must authenticate and securely distribute key records. Key rotation, 
 
 ## Mission 009: proposed manifest contract (schema 1)
 
-`src/manifest-validator.js` validates a proposed manifest with schema 1, reverse-domain plugin ID, semantic version, SHA-256 package digest, and 1–32 unique permission identifiers. Optional display metadata is bounded, and unknown top-level fields are rejected.
+`src/manifest-validator.js` validates the schema 1 manifest: reverse-domain plugin ID, semantic version, SHA-256 package digest, and 1–32 unique permission identifiers. It also accepts an optional signed `actions` catalog (up to 64 entries), where each action has a unique ID and a bounded, unique `requiredPermissions` list. Optional display metadata is bounded, and unknown top-level/action fields are rejected.
 
-This remains a **proposed contract**, not a description of the current Store, SDK, Worker, or D1 schema. It must be reconciled with their actual data model before integration. Permission names are checked syntactically only; this module does not define or grant them.
+This remains a **proposed contract**, not a description of the current Store, SDK, Worker, or D1 schema. It must be reconciled with their actual data model before integration. Permission names are checked syntactically only; this module does not define or grant them. A manifest without `actions` may still be installed, but it declares no callable actions.
 
 ## Mission 010: isolated package verification pipeline
 
@@ -48,7 +48,7 @@ The current verification function is an isolated library primitive. It is not co
 
 ## Mission 011: isolated installation lifecycle simulation
 
-`src/install-simulation.js` coordinates a proposed install/activation lifecycle using injected verification, repository, and permission-gate dependencies. It binds the verified manifest identity and digest to trusted plugin/approval records, limits grants to manifest permissions and trusted requested permissions, and creates installations **disabled**.
+`src/install-simulation.js` coordinates a proposed install/activation lifecycle using injected verification, repository, and permission-gate dependencies. It binds the verified manifest identity and digest to trusted plugin/approval records, limits grants to manifest permissions and trusted requested permissions, compares the trusted action catalog with the signed manifest declarations, and creates installations **disabled**.
 
 Activation is separate and requires explicit consent. The permission gate first evaluates a local enabled-candidate without mutating stored state; only after that preflight succeeds does the coordinator request the state change. This avoids exposing a temporarily enabled installation during authorization. Repository errors fail closed. The repository still needs an atomic compare-and-set/transaction that rechecks approval and package identity at commit time to prevent races with revocation or concurrent updates.
 
@@ -96,7 +96,7 @@ The end-to-end lifecycle test now uses this preparation pipeline before the in-m
 
 The dispatcher does not load, import, or execute code from plugin packages. A plugin manifest can request permissions and describe actions, but the executable implementation remains host-owned and explicitly registered. The dispatcher does not enforce handler timeouts or isolate host handlers; those handlers still need their own resource controls. This is a deliberate trust boundary, not a general-purpose arbitrary-code plugin sandbox.
 
-The end-to-end integration test now proves that a disabled installation cannot invoke the host handler, while an activated installation with granted permission can dispatch through the permission gate.
+The end-to-end integration test now proves that a disabled installation cannot invoke the host handler, while an activated installation with granted permission can dispatch through the permission gate. The signed action catalog is checked against the trusted plugin record and action record before dispatch.
 
 ## Run checks
 

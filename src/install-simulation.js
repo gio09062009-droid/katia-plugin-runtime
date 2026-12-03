@@ -1,7 +1,23 @@
 const deny = (reason) => ({ ok: false, reason });
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const isStringList = (value) => Array.isArray(value) && value.every((item) => typeof item === "string" && item.length > 0 && item.trim() === item) && new Set(value).size === value.length;
+const isStringList = (value) => Array.isArray(value) && Object.keys(value).length === value.length && value.every((item) => typeof item === "string" && item.length > 0 && item.trim() === item) && new Set(value).size === value.length;
 const isSubset = (subset, superset) => subset.every((item) => superset.includes(item));
+const isActionCatalog = (actions) =>
+  Array.isArray(actions) && Object.keys(actions).length === actions.length && actions.length <= 64 &&
+  actions.every((item) => isRecord(item) && Object.keys(item).length === 2 &&
+    (Object.getPrototypeOf(item) === Object.prototype || Object.getPrototypeOf(item) === null) &&
+    typeof item.id === "string" && item.id.length > 0 && item.id.trim() === item.id &&
+    isStringList(item.requiredPermissions)) &&
+  new Set(actions.map((item) => item.id)).size === actions.length;
+const sameSet = (left, right) =>
+  left.length === right.length && left.every((item) => right.includes(item));
+const sameActionCatalog = (signed, registered) =>
+  isActionCatalog(signed) && isActionCatalog(registered) &&
+  signed.length === registered.length &&
+  signed.every((item) => {
+    const match = registered.find((candidate) => candidate.id === item.id);
+    return match && sameSet(item.requiredPermissions, match.requiredPermissions);
+  });
 
 /**
  * Orchestrates a proposed install lifecycle with injected trusted dependencies.
@@ -48,6 +64,11 @@ export function createInstallSimulation({ verifyPackage, repository, permissionG
         if (!isStringList(plugin.requestedPermissions) || plugin.requestedPermissions.length === 0 ||
             !isSubset(permissions, plugin.requestedPermissions)) {
           return deny("manifest_permission_mismatch");
+        }
+        const signedActions = manifest.actions ?? [];
+        const registeredActions = plugin.actions ?? [];
+        if (!sameActionCatalog(signedActions, registeredActions)) {
+          return deny("manifest_action_mismatch");
         }
 
         const installation = {
