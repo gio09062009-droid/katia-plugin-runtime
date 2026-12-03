@@ -1,6 +1,6 @@
 const deny = (reason) => ({ ok: false, reason });
 const isIdentifier = (value) =>
-  typeof value === "string" && value.length > 0 && value.trim() === value;
+  typeof value === "string" && value.length > 0 && value.trim() === value && !/[\\u0000-\\u001f\\u007f]/.test(value);
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 function cloneJson(value, state, depth = 0) {
@@ -103,7 +103,7 @@ export function createActionDispatcher({ permissionGate, handlers, maxInputBytes
   const registry = new Map();
   for (const item of handlers) {
     if (!isRecord(item) || !isIdentifier(item.pluginId) || !isIdentifier(item.actionId) ||
-        typeof item.handler !== "function" || Object.keys(item).length !== 3) {
+        typeof item.handler !== "function" || Reflect.ownKeys(item).length !== 3) {
       throw new TypeError("host_handler_record_invalid");
     }
     const key = item.pluginId + "\0" + item.actionId;
