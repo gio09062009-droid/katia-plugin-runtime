@@ -85,13 +85,19 @@ test("denies malformed permission lists and duplicate entries", () => {
     (input) => { input.plugin.requestedPermissions = "profile.read"; },
     (input) => { input.installation.grantedPermissions = ["profile.read", "profile.read"]; },
     (input) => { input.action.requiredPermissions = ["" ]; },
-    (input) => { input.action.requiredPermissions = [" profile.read"]; },
-    (input) => { input.plugin.id = " example.plugin"; }
+    (input) => { input.action.requiredPermissions = [" profile.read"]; }
   ]) {
     const input = validInput();
     mutate(input);
     assert.equal(evaluatePluginPermission(input).reason, "invalid_permission_list");
   }
+});
+
+
+test("denies identity strings padded with whitespace", () => {
+  const input = validInput();
+  input.plugin.id = " example.plugin";
+  assert.equal(evaluatePluginPermission(input).reason, "invalid_plugin_identity");
 });
 
 test("allows an action requiring no permissions when all records are valid", () => {
