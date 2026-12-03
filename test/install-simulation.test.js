@@ -39,6 +39,20 @@ test("unverified package is never recorded", async () => {
   assert.equal((await flow.install({ grantedPermissions: [] })).reason, "package_not_verified");
   assert.equal(state.created, 0);
 });
+test("verification result digest must match its manifest", async () => {
+  const state = { created: 0 };
+  const repository = {
+    async getPlugin() { return {}; }, async getApproval() { return {}; },
+    async createInstallation() { state.created++; return { enabled: false }; },
+    async setInstallationEnabled() { return { enabled: false }; }
+  };
+  const flow = createInstallSimulation({
+    verifyPackage: async () => ({ valid: true, manifest, packageDigest: "sha256:" + "f".repeat(64) }),
+    repository, permissionGate: { async authorize() { return { allowed: true }; } }
+  });
+  assert.equal((await flow.install({ grantedPermissions: [] })).reason, "verified_manifest_invalid");
+  assert.equal(state.created, 0);
+});
 test("grants outside manifest are denied", async () => {
   const { flow, state } = setup();
   assert.equal((await flow.install({ grantedPermissions: ["katia.files.write"] })).reason, "grant_exceeds_manifest");
