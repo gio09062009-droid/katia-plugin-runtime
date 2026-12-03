@@ -82,8 +82,8 @@ test("uses the same package byte snapshot for digest and archive inspection", ()
   const original = input.packageBytes;
   const result = verifyInstallablePluginPackage(input);
   assert.equal(result.valid, true);
-  assert.notEqual(input.packageBytes, original);
-  assert.equal(result.packageDigest, input.manifestBytes ? result.manifest.packageDigest : null);
+  assert.equal(input.packageBytes, original);
+  assert.equal(result.packageDigest, result.manifest.packageDigest);
 });
 
 test("fails closed on invalid archive limits", () => {
