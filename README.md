@@ -24,9 +24,11 @@ The repository contract is:
 
 The gate loads the user-scoped installation first. The exact installed version and digest then scope plugin, approval, and action lookups. The installation must include `ownerIssuer`, `ownerSubject`, `version`, and `hash`; these values are checked before authorization.
 
-**Critical trust boundary:** never construct `principal` from request JSON, query parameters, or client-controlled headers. Only trusted authentication middleware may create it after validating a credential. The repository must enforce owner-scoped and version-scoped lookups in its data queries and authenticate its records. The gate is not a database adapter, identity verifier, signature verifier, sandbox, or plugin executor. It never runs plugin code and is not production-ready.
+**Critical trust boundary:** never construct `principal` from request JSON, query parameters, or client-controlled headers. Only trusted authentication middleware may create it after validating a credential. The repository must enforce owner-scoped and version-scoped lookups in its data queries and authenticate its records. The gate is not a database adapter, identity verifier, signature verifier, sandbox, or plugin executor.
 
-## Run checks
+The execution dispatcher now accepts only permission-gate authorization and forwards a version/hash-pinned action to an injected isolated executor adapter. It bounds JSON input/output and fails closed. **It is not itself a sandbox**: no sandbox provider is implemented or connected, and plugin code is never loaded or evaluated in this repository.
+
+## Execution boundary\n\nSee [docs/execution-dispatcher.md](docs/execution-dispatcher.md) for the required isolation contract and remaining sandbox work.\n\n## Run checks
 
 Requires Node.js 22 or newer.
 

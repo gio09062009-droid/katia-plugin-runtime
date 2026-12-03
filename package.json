@@ -9,6 +9,6 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/permission-policy.js && node --check src/permission-gate.js && node --check test/permission-policy.test.js && node --check test/permission-gate.test.js"
+    "check": "node --check src/permission-policy.js && node --check src/permission-gate.js && node --check src/execution-dispatcher.js && node --check test/permission-policy.test.js && node --check test/permission-gate.test.js && node --check test/execution-dispatcher.test.js"
   }
 }

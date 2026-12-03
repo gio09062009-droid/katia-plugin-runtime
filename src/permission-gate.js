@@ -104,11 +104,21 @@ export function createPermissionGate(repository) {
           return deny("action_request_mismatch");
         }
 
-        return evaluatePluginPermission({
+        const permission = evaluatePluginPermission({
           installation,
           plugin,
           approval,
           action
+        });
+
+        if (!permission.allowed) {
+          return permission;
+        }
+
+        return Object.freeze({
+          ...permission,
+          pluginVersion: plugin.version,
+          packageSha256: plugin.hash
         });
       } catch {
         // Do not expose storage errors or accidentally fail open.
