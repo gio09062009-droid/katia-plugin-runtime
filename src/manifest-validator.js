@@ -108,6 +108,9 @@ export function validatePluginManifest(manifest) {
               errors.push(issue(path + ".requiredPermissions[" + permissionIndex + "]", "duplicate_permission"));
             } else {
               seenPermissions.add(permission);
+              if (!Array.isArray(manifest.permissions) || !manifest.permissions.includes(permission)) {
+                errors.push(issue(path + ".requiredPermissions[" + permissionIndex + "]", "action_permission_not_declared"));
+              }
             }
           });
         }
