@@ -134,6 +134,23 @@ test("rejects malformed and duplicate permission names", () => {
   assert.ok(result.errors.some((entry) => entry.code === "invalid_permission"));
 });
 
+test("enforces canonical identifier and version length limits", () => {
+  const tooLongPluginId = "a".repeat(129) + ".example";
+  const tooLongPermission = "a".repeat(129) + ".read";
+  assert.ok(validatePluginManifest({ ...validManifest(), pluginId: tooLongPluginId }).errors.some(
+    (entry) => entry.path === "pluginId"
+  ));
+  assert.ok(validatePluginManifest({ ...validManifest(), version: "1".repeat(129) + ".0.0" }).errors.some(
+    (entry) => entry.path === "version"
+  ));
+  assert.ok(validatePluginManifest({ ...validManifest(), permissions: [tooLongPermission] }).errors.some(
+    (entry) => entry.code === "invalid_permission"
+  ));
+  assert.ok(validatePluginManifest({
+    ...validManifest(), actions: [{ id: "a".repeat(129), requiredPermissions: [] }]
+  }).errors.some((entry) => entry.code === "invalid_action_id"));
+});
+
 test("validates optional display metadata and rejects oversized values", () => {
   assert.equal(validatePluginManifest({ ...validManifest(), name: "X".repeat(81) }).valid, false);
   assert.equal(validatePluginManifest({ ...validManifest(), description: "X".repeat(501) }).valid, false);
