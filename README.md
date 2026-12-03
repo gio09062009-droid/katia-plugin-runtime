@@ -94,7 +94,7 @@ The end-to-end lifecycle test now uses this preparation pipeline before the in-m
 
 `src/action-dispatcher.js` dispatches only to explicitly registered host-owned handlers. Each invocation validates a bounded JSON-only input, asks the permission gate again, then calls the matching host handler with a frozen sanitized copy. Handler errors are hidden and output is also constrained to bounded JSON.
 
-The dispatcher does not load, import, or execute code from plugin packages. A plugin manifest can request permissions and describe actions, but the executable implementation remains host-owned and explicitly registered. This is a deliberate trust boundary, not a general-purpose arbitrary-code plugin sandbox.
+The dispatcher does not load, import, or execute code from plugin packages. A plugin manifest can request permissions and describe actions, but the executable implementation remains host-owned and explicitly registered. The dispatcher does not enforce handler timeouts or isolate host handlers; those handlers still need their own resource controls. This is a deliberate trust boundary, not a general-purpose arbitrary-code plugin sandbox.
 
 The end-to-end integration test now proves that a disabled installation cannot invoke the host handler, while an activated installation with granted permission can dispatch through the permission gate.
 
