@@ -5,6 +5,7 @@ import { createTrustedKeyring } from "../../src/trusted-keyring.js";
 import { prepareVerifiedPluginPackage } from "../../src/plugin-package-preparation.js";
 import { createPermissionGate } from "../../src/permission-gate.js";
 import { createInstallSimulation } from "../../src/install-simulation.js";
+import { createActionDispatcher } from "../../src/action-dispatcher.js";
 import { createMemoryRepository } from "../helpers/memory-repository.js";
 import { createZipFixture } from "../helpers/zip-fixture.js";
 
@@ -70,9 +71,25 @@ test("full signed package lifecycle: verify, install disabled, consent, authoriz
   });
   assert.equal(installed.ok, true);
   assert.equal(installed.installation.enabled, false);
+  let hostCalls = 0;
+  const dispatcher = createActionDispatcher({
+    permissionGate,
+    handlers: [{
+      pluginId: manifest.pluginId,
+      actionId: "notify",
+      async handler({ input }) {
+        hostCalls++;
+        return { delivered: true, text: input.text };
+      }
+    }]
+  });
   assert.equal((await permissionGate.authorize({
     pluginId: manifest.pluginId, actionId: "notify"
   })).reason, "installation_disabled");
+  assert.equal((await dispatcher.dispatch({
+    pluginId: manifest.pluginId, actionId: "notify", input: { text: "before activation" }
+  })).reason, "action_not_authorized");
+  assert.equal(hostCalls, 0);
 
   assert.equal((await flow.activate({
     pluginId: manifest.pluginId, actionId: "notify", consent: false
@@ -86,6 +103,12 @@ test("full signed package lifecycle: verify, install disabled, consent, authoriz
   assert.equal((await permissionGate.authorize({
     pluginId: manifest.pluginId, actionId: "notify"
   })).allowed, true);
+  const dispatched = await dispatcher.dispatch({
+    pluginId: manifest.pluginId, actionId: "notify", input: { text: "after activation" }
+  });
+  assert.equal(dispatched.ok, true);
+  assert.equal(dispatched.result.text, "after activation");
+  assert.equal(hostCalls, 1);
   assert.equal(repository.snapshot().installations[0].enabled, true);
 });
 
