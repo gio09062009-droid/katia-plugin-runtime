@@ -9,6 +9,7 @@ const validManifest = () => ({
   version: "1.2.3",
   packageDigest: digest,
   permissions: ["memory.read", "profile.basic"],
+  actions: [{ id: "profile.lookup", requiredPermissions: ["profile.basic"] }],
   name: "Example plugin",
   description: "A harmless test fixture."
 });
@@ -67,6 +68,35 @@ test("requires a bounded non-empty permission list", () => {
       (entry) => entry.path === "permissions"
     ));
   }
+});
+
+test("accepts an empty action catalog and keeps it distinct from unknown fields", () => {
+  assert.equal(validatePluginManifest({ ...validManifest(), actions: [] }).valid, true);
+});
+
+test("validates action IDs, unique declarations, and required permissions", () => {
+  const invalidCases = [
+    [{ id: "../unsafe", requiredPermissions: [] }],
+    [{ id: "notify", requiredPermissions: ["profile.basic"] }, { id: "notify", requiredPermissions: [] }],
+    [{ id: "notify", requiredPermissions: ["profile.basic", "profile.basic"] }],
+    [{ id: "notify", requiredPermissions: ["../unsafe"] }],
+    [{ id: "notify", requiredPermissions: [], executable: "plugin.js" }]
+  ];
+  for (const actions of invalidCases) {
+    assert.equal(validatePluginManifest({ ...validManifest(), actions }).valid, false);
+  }
+  assert.equal(validatePluginManifest({
+    ...validManifest(), actions: [{ id: "notify", requiredPermissions: [] }]
+  }).valid, true);
+});
+
+test("rejects action catalogs above the bounded size", () => {
+  const actions = Array.from({ length: 65 }, (_, index) => ({
+    id: "action" + index, requiredPermissions: []
+  }));
+  assert.ok(validatePluginManifest({ ...validManifest(), actions }).errors.some(
+    (entry) => entry.code === "invalid_action_catalog"
+  ));
 });
 
 test("rejects malformed and duplicate permission names", () => {
