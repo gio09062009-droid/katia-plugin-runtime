@@ -8,18 +8,23 @@ This repository contains a standalone permission evaluator in `src/permission-po
 
 The evaluator is pure. It does not fetch records, verify signatures, execute plugin code, or establish that supplied records are trustworthy.
 
-## Mission 006: isolated permission gate
+## Mission 006 and 014: isolated permission gate
 
-`src/permission-gate.js` adds a small integration boundary around the evaluator. It receives an explicitly injected repository with four methods:
+`src/permission-gate.js` adds a small integration boundary around the evaluator. Its request must contain:
 
-- `getInstallation(pluginId)`
+- `principal.issuer` and `principal.subject`, created by trusted server-side authentication middleware after successful credential verification.
+- `pluginId` and `actionId`.
+
+The repository contract is:
+
+- `getInstallation({ issuer, subject, pluginId })`
 - `getPlugin(pluginId)`
 - `getApproval(pluginId)`
-- `getAction(pluginId, actionId)`, which must return an action containing its canonical `id`
+- `getAction(pluginId, actionId)`, returning an action containing its canonical `id`
 
-The gate loads those records, checks that the returned plugin and action IDs exactly match the request, denies missing or unavailable records, and passes the loaded values to the policy evaluator. Repository errors are converted to a generic denial so internal storage details are not returned.
+The installation record must include `ownerIssuer` and `ownerSubject`. The gate scopes the lookup and verifies that the returned installation belongs to the authenticated principal and requested plugin. It also checks the returned plugin/action IDs, denies missing or unavailable records, and passes the loaded values to the policy evaluator.
 
-**Trust boundary:** the injected repository is responsible for authenticating records and ensuring that action definitions come from a trusted catalog. The gate is not a database adapter, signature verifier, sandbox, or plugin executor. It never runs plugin code and must not be treated as production-ready.
+**Critical trust boundary:** never construct `principal` from request JSON, query parameters, or client-controlled headers. Only trusted authentication middleware may create it after validating a credential. The repository must enforce owner-scoped lookup in its data query and authenticate its records. The gate is not a database adapter, identity verifier, signature verifier, sandbox, or plugin executor. It never runs plugin code and is not production-ready.
 
 ## Run checks
 
@@ -32,7 +37,7 @@ npm test
 
 ## Remaining work before production
 
-- Implement and review an authenticated repository adapter.
+- Implement and review the authenticated repository adapter.
 - Verify package integrity against a trusted digest/signature.
 - Validate action inputs and enforce resource limits.
 - Apply authorization at every action execution boundary.
