@@ -28,6 +28,7 @@ export function createInstallSimulation({ verifyPackage, repository, permissionG
         const manifest = verified.manifest;
         const { pluginId, version, packageDigest, permissions } = manifest;
         if ([pluginId, version, packageDigest].some((v) => typeof v !== "string" || !v) ||
+            verified.packageDigest !== packageDigest ||
             !isStringList(permissions) || permissions.length === 0) {
           return deny("verified_manifest_invalid");
         }
