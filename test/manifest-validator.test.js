@@ -86,6 +86,7 @@ test("validates action IDs, unique declarations, and required permissions", () =
     [{ id: "notify", requiredPermissions: ["profile.basic"] }, { id: "notify", requiredPermissions: [] }],
     [{ id: "notify", requiredPermissions: ["profile.basic", "profile.basic"] }],
     [{ id: "notify", requiredPermissions: ["../unsafe"] }],
+    [{ id: "notify", requiredPermissions: ["system.admin"] }],
     [{ id: "notify", requiredPermissions: [], executable: "plugin.js" }]
   ];
   for (const actions of invalidCases) {
@@ -94,6 +95,15 @@ test("validates action IDs, unique declarations, and required permissions", () =
   assert.equal(validatePluginManifest({
     ...validManifest(), actions: [{ id: "notify", requiredPermissions: [] }]
   }).valid, true);
+});
+
+test("requires every action permission to be declared at manifest level", () => {
+  const result = validatePluginManifest({
+    ...validManifest(),
+    permissions: ["profile.basic"],
+    actions: [{ id: "admin", requiredPermissions: ["system.admin"] }]
+  });
+  assert.ok(result.errors.some((entry) => entry.code === "action_permission_not_declared"));
 });
 
 test("rejects action catalogs above the bounded size", () => {
