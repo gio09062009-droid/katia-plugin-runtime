@@ -79,10 +79,12 @@ test("rejects a signed ZIP containing symlinks", () => {
 
 test("does not mutate caller-owned package bytes during verification", () => {
   const input = signedPackage();
-  const original = input.packageBytes;
+  const originalReference = input.packageBytes;
+  const originalBytes = Buffer.from(input.packageBytes);
   const result = verifyInstallablePluginPackage(input);
   assert.equal(result.valid, true);
-  assert.equal(input.packageBytes, original);
+  assert.equal(input.packageBytes, originalReference);
+  assert.deepEqual(input.packageBytes, originalBytes);
   assert.equal(result.packageDigest, result.manifest.packageDigest);
 });
 
