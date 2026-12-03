@@ -21,20 +21,34 @@ The caller must verify the signature before parsing or acting on the same manife
 
 `src/trusted-keyring.js` builds an immutable in-memory snapshot from key records supplied by the caller. It requires unique canonical key IDs, Ed25519 keys, the `manifest-signing` purpose, explicit active/revoked status, and a valid time window. Verification rejects unknown, revoked, not-yet-valid, expired, or malformed key references before delegating signature verification.
 
-The clock is injectable for deterministic tests. If the clock is unavailable or invalid, verification fails closed. The registry snapshot cannot be mutated through the returned API.
+The caller must authenticate and securely distribute the key records. This module does not implement key rotation, revocation propagation, rollback protection, or emergency key replacement.
 
-**Critical trust boundary:** this module does not authenticate the registry or distribute keys securely. The records passed to `createTrustedKeyring` must already come from a trusted, authenticated source (for example, a pinned configuration or verified control-plane response). It also does not implement automated key rotation, revocation propagation, rollback protection, or emergency key compromise response. A locally constructed keyring is only as trustworthy as its input.
+## Mission 009: proposed manifest contract (schema 1)
+
+`src/manifest-validator.js` validates the structure of a proposed plugin manifest. Required fields:
+
+- `schema`: integer `1`
+- `pluginId`: lowercase reverse-domain identifier, for example `com.katia.example`
+- `version`: semantic version
+- `packageDigest`: lowercase `sha256:<64 hex characters>`
+- `permissions`: 1–32 unique permission identifiers
+
+Optional display metadata: `name` (1–80 characters) and `description` (up to 500 characters). Unknown top-level fields are rejected.
+
+This is a **proposed v1 contract**, not a claim about the current Store, SDK, Worker, or D1 schema. Those repositories do not yet publish a manifest specification. The contract must be reconciled with their real data model before integration. Permission identifiers are syntactically validated only; this module does not grant permissions or define what they do.
+
+The validator accepts an already parsed JavaScript object. The caller must first verify the signature over the exact original bytes, then parse those same bytes, then validate the resulting object. This validator does not verify signatures, compute package digests, fetch files, install packages, or execute plugin code.
 
 ## Verification order
 
-1. Load trusted key records from an authenticated source.
-2. Construct the keyring and select a key by exact key ID.
-3. Verify the signature over the exact manifest bytes.
-4. Parse those same verified bytes and validate a strict manifest schema and policy.
-5. Compare the package bytes against the manifest's trusted digest.
-6. Only then may a separately designed installation flow consider the package.
+1. Load key records from an authenticated source.
+2. Select the exact key ID and verify the signature over the original manifest bytes.
+3. Parse those same verified bytes.
+4. Validate the parsed object against schema 1.
+5. Compare the package bytes against the manifest's digest.
+6. Pass only verified metadata to a separately designed install flow.
 
-These primitives are not yet connected to a package installation pipeline, Worker, D1 database, or plugin execution boundary. They do not execute or sandbox plugin code.
+These primitives are not connected to a package installation pipeline, Worker, D1 database, or plugin execution boundary. They do not execute or sandbox plugin code.
 
 ## Run checks
 
@@ -47,9 +61,9 @@ npm test
 
 ## Remaining work before production
 
-- Define and validate a strict manifest schema.
+- Publish and reconcile a canonical manifest contract across Store, SDK, API, and Runtime.
 - Authenticate and distribute the key registry; design rotation, revocation propagation, rollback protection, and emergency key replacement.
-- Connect signature and digest verification to a controlled package acquisition/install pipeline.
+- Connect signature, manifest, and digest verification to a controlled package acquisition/install pipeline.
 - Implement an authenticated repository adapter.
 - Validate action inputs and enforce resource/time limits at every execution boundary.
 - Add integration tests against a disposable test database and staging service.
