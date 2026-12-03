@@ -142,6 +142,7 @@ test("rejects non-UTF8 names and unsupported ZIP64 markers", () => {
   assert.equal(inspectZipArchive(invalidName).reason, "entry_name_encoding_invalid");
   const zip64 = zip([{ name: "a", data: "x" }]);
   const eocd = zip64.length - 22;
+  zip64.writeUInt16LE(0xffff, eocd + 8);
   zip64.writeUInt16LE(0xffff, eocd + 10);
   assert.equal(inspectZipArchive(zip64).reason, "zip64_unsupported");
 });
