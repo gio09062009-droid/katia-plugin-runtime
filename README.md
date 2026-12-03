@@ -54,6 +54,14 @@ Activation is separate and requires explicit consent. The coordinator enables th
 
 This is an orchestration prototype, not a production installer. It does not extract archives, write to D1, authenticate repository responses, execute plugin code, or provide a sandbox. Production integration requires authenticated records, durable/atomic state transitions, and stronger transactional handling for rollback and concurrency.
 
+## Mission 012: end-to-end lifecycle integration harness
+
+`test/helpers/memory-repository.js` supplies a test-only in-memory repository adapter with cloned reads, duplicate-install rejection, and refusal to enable unknown installations. It is not a production storage adapter.
+
+`test/integration/install-lifecycle.integration.test.js` composes the actual Ed25519 keyring, signed package verifier, permission gate, and install coordinator. It exercises the full path from signed package bytes through disabled installation, explicit consent, action authorization, denial rollback, tamper rejection, approval checks, permission denial, duplicate installation, and unknown actions.
+
+These integration tests use deterministic local fixtures and in-memory state. They do not prove registry authenticity, persistence, concurrency safety, Worker/D1 compatibility, archive extraction safety, or sandbox isolation.
+
 ## Run checks
 
 Requires Node.js 22 or newer.
