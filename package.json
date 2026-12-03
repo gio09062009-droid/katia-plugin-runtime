@@ -1,6 +1,6 @@
 {
   "name": "katia-plugin-runtime",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "description": "Isolated fail-closed authorization, package verification, and installation lifecycle primitives for the Katia plugin runtime.",
   "type": "module",

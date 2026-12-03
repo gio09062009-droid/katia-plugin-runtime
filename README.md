@@ -20,7 +20,7 @@ The caller must authenticate and securely distribute key records. Key rotation, 
 
 ## Mission 009: proposed manifest contract (schema 1)
 
-`src/manifest-validator.js` validates the schema 1 manifest: reverse-domain plugin ID, semantic version, SHA-256 package digest, and 1–32 unique permission identifiers. It also accepts an optional signed `actions` catalog (up to 64 entries), where each action has a unique ID and a bounded, unique `requiredPermissions` list. Optional display metadata is bounded, and unknown top-level/action fields are rejected.
+`src/manifest-validator.js` validates the schema 1 manifest: reverse-domain plugin ID, semantic version, SHA-256 package digest, and 1–32 unique permission identifiers. It also accepts an optional signed `actions` catalog (up to 64 entries), where each action has a unique ID and a bounded, unique `requiredPermissions` list. Optional display metadata is bounded, identifiers and versions are capped at 128 characters, and unknown top-level/action fields are rejected. The JSON Schema is maintained in `katia-plugin-docs/specs/plugin-manifest-v1.schema.json` and adoption remains pending.
 
 This remains a **proposed contract**, not a description of the current Store, SDK, Worker, or D1 schema. It must be reconciled with their actual data model before integration. Permission names are checked syntactically only; this module does not define or grant them. A manifest without `actions` may still be installed, but it declares no callable actions.
 
