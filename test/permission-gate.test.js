@@ -117,6 +117,7 @@ test("activation authorization rejects an already enabled installation", async (
 test("denies when the requested action needs an ungranted permission", async () => {
   const data = records();
   data.action.requiredPermissions = ["storage.write"];
+  data.plugin.actions[0].requiredPermissions = ["storage.write"];
   const gate = createPermissionGate(makeRepository(data));
   assert.equal((await gate.authorize({
     pluginId: "example.plugin",
