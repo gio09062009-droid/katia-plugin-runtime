@@ -48,7 +48,7 @@ function cloneJson(value, state, depth = 0) {
     }
     output = Object.create(null);
     for (const key of keys) {
-      if (!key || key.length > 64 || key === "__proto__" || key === "prototype" || key === "constructor") {
+      if (!key || key.length > 64 || /[\\u0000-\\u001f\\u007f]/.test(key) || key === "__proto__" || key === "prototype" || key === "constructor") {
         throw new TypeError("json_object_key_invalid");
       }
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
@@ -102,7 +102,9 @@ export function createActionDispatcher({ permissionGate, handlers, maxInputBytes
 
   const registry = new Map();
   for (const item of handlers) {
-    if (!isRecord(item)) throw new TypeError("host_handler_record_invalid");
+    if (!isRecord(item) || (Object.getPrototypeOf(item) !== Object.prototype && Object.getPrototypeOf(item) !== null)) {
+      throw new TypeError("host_handler_record_invalid");
+    }
     const ownKeys = Reflect.ownKeys(item);
     if (ownKeys.length !== 3 ||
         !["pluginId", "actionId", "handler"].every((key) => ownKeys.includes(key)) ||
