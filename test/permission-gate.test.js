@@ -41,13 +41,14 @@ test("authorizes using records loaded by the injected repository", async () => {
   }), { allowed: true, reason: "authorized" });
 });
 
-test("denies invalid request identifiers before repository access", async () => {
+test("denies invalid request identifiers and null request before repository access", async () => {
   let calls = 0;
   const repository = Object.fromEntries([
     "getInstallation", "getPlugin", "getApproval", "getAction"
   ].map((name) => [name, async () => { calls += 1; return {}; }]));
   const gate = createPermissionGate(repository);
 
+  assert.equal((await gate.authorize(null)).reason, "invalid_request");
   assert.equal((await gate.authorize({
     pluginId: " example.plugin",
     actionId: "profile.lookup"
