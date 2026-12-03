@@ -5,6 +5,7 @@ const isNonEmptyString = (value) =>
 
 const isPermissionList = (value) =>
   Array.isArray(value) &&
+  Object.keys(value).length === value.length &&
   value.every(isNonEmptyString) &&
   new Set(value).size === value.length;
 
@@ -13,7 +14,7 @@ const isSubset = (subset, superset) =>
 const sameSet = (left, right) =>
   left.length === right.length && isSubset(left, right);
 const isActionCatalog = (actions) =>
-  Array.isArray(actions) && actions.length <= 64 &&
+  Array.isArray(actions) && Object.keys(actions).length === actions.length && actions.length <= 64 &&
   actions.every((item) => item && typeof item === "object" && !Array.isArray(item) &&
     typeof item.id === "string" && isNonEmptyString(item.id) &&
     isPermissionList(item.requiredPermissions)) &&
