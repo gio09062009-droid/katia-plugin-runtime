@@ -53,6 +53,15 @@ function setup({ pluginStatus = "approved", approvalStatus = "approved",
   return { repository, permissionGate, flow, packageInput };
 }
 
+test("activation preflight does not expose an enabled installation", async () => {
+  const { repository, permissionGate, flow, packageInput } = setup();
+  assert.equal((await flow.install({ packageInput, grantedPermissions: ["katia.ui.notify"] })).ok, true);
+  assert.equal((await permissionGate.authorizeActivation({
+    pluginId: manifest.pluginId, actionId: "notify"
+  })).allowed, true);
+  assert.equal(repository.snapshot().installations[0].enabled, false);
+});
+
 test("full signed package lifecycle: verify, install disabled, consent, authorize", async () => {
   const { repository, permissionGate, flow, packageInput } = setup();
   const installed = await flow.install({
