@@ -56,6 +56,12 @@ test("rejects normalized Unicode collisions and Windows path hazards", () => {
     "unsafe_entry_path");
 });
 
+test("rejects privileged Unix mode bits", () => {
+  assert.equal(inspectZipArchive(zip([
+    { name: "setuid.bin", data: "x", platform: "unix", mode: 0x89ed }
+  ])).reason, "privileged_file_mode_unsupported");
+});
+
 test("rejects Unix symlinks and special file types", () => {
   assert.equal(inspectZipArchive(zip([
     { name: "link", data: "target", platform: "unix", mode: 0xa1ff }
