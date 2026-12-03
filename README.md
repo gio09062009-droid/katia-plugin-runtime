@@ -1,25 +1,39 @@
 # katia-plugin-runtime
 
-Isolated runtime policy primitives for the Katia plugin ecosystem.
+Isolated runtime security primitives for the Katia plugin ecosystem.
 
 ## Mission 005: permission policy foundation
 
-This repository contains a standalone permission evaluator in `src/permission-policy.js`. It uses a fail-closed policy and allows an action only when the installation is enabled, plugin and approval records are approved, identity/version/hash values match, granted permissions are a subset of requested permissions, and the action's required permissions are granted.
+`src/permission-policy.js` evaluates a plugin action using installation, plugin, approval, and action records. It fails closed unless the installation is enabled, plugin and approval are approved, identity/version/hash values match, granted permissions are a subset of requested permissions, and the action's required permissions are granted.
 
-The evaluator is pure. It does not fetch records, verify signatures, execute plugin code, or establish that supplied records are trustworthy.
+The evaluator is pure. It performs no I/O and assumes its records were authenticated by the calling service.
 
 ## Mission 006: isolated permission gate
 
-`src/permission-gate.js` adds a small integration boundary around the evaluator. It receives an explicitly injected repository with four methods:
+`src/permission-gate.js` wraps the evaluator with an injected repository contract:
 
 - `getInstallation(pluginId)`
 - `getPlugin(pluginId)`
 - `getApproval(pluginId)`
-- `getAction(pluginId, actionId)`, which must return an action containing its canonical `id`
+- `getAction(pluginId, actionId)`, returning an action with its canonical `id`
 
-The gate loads those records, checks that the returned plugin and action IDs exactly match the request, denies missing or unavailable records, and passes the loaded values to the policy evaluator. Repository errors are converted to a generic denial so internal storage details are not returned.
+The gate verifies the returned plugin and action IDs match the exact request. Missing records, malformed requests, repository failures, and mismatched IDs are denied. Repository errors are not exposed.
 
-**Trust boundary:** the injected repository is responsible for authenticating records and ensuring that action definitions come from a trusted catalog. The gate is not a database adapter, signature verifier, sandbox, or plugin executor. It never runs plugin code and must not be treated as production-ready.
+The repository remains responsible for authenticating records and serving actions from a trusted catalog.
+
+## Mission 007: package integrity and signed manifests
+
+`src/package-integrity.js` verifies package bytes against a canonical SHA-256 digest in the form `sha256:<64 lowercase hexadecimal characters>`. It rejects malformed inputs and uses a constant-time comparison.
+
+`src/signed-manifest.js` verifies an Ed25519 signature over the exact manifest bytes. The intended order is: obtain the manifest bytes and signature, select a public key from a trusted/pinned key source, verify the signature, then parse those exact verified bytes, validate the manifest schema and policy, and compare the package digest against the manifest.
+
+**Critical trust boundaries:**
+- A public key passed into the verifier is not automatically trusted. The caller must select it from an authenticated/pinned key registry and manage key rotation and revocation safely.
+- The signature is over the exact bytes. Do not parse and reserialize the manifest before verification; after successful verification, parse the same byte sequence that was verified.
+- A valid signature proves that the holder of the corresponding private key signed those bytes. It does not prove the package is harmless or that every manifest field is acceptable.
+- The digest verifier and signature verifier are separate primitives and are not yet wired into a package installation pipeline.
+
+Neither primitive parses or executes package contents, provides a sandbox, or connects to production services.
 
 ## Run checks
 
@@ -32,11 +46,13 @@ npm test
 
 ## Remaining work before production
 
-- Implement and review an authenticated repository adapter.
-- Verify package integrity against a trusted digest/signature.
-- Validate action inputs and enforce resource limits.
-- Apply authorization at every action execution boundary.
+- Define a strict manifest schema, including plugin ID, version, package digest, and permitted metadata.
+- Implement a trusted key registry with rotation, revocation, and key-purpose separation.
+- Connect signature and digest verification to a controlled package acquisition/install pipeline.
+- Implement an authenticated repository adapter.
+- Validate action inputs and enforce resource/time limits.
+- Apply authorization and integrity checks at every relevant execution boundary.
 - Add integration tests against a disposable test database and staging service.
 - Perform independent security review before any production rollout.
 
-No deployed Worker, D1 database, plugin store, or live Katia environment is modified by this mission.
+No deployed Worker, D1 database, plugin store, or live Katia environment is modified by these missions. The code here does not execute plugin code.
