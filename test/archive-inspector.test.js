@@ -136,8 +136,9 @@ test("rejects malformed, truncated, and trailing archive data", () => {
 
 test("rejects non-UTF8 names and unsupported ZIP64 markers", () => {
   const invalidName = zip([{ name: "safe.txt", data: "x" }]);
-  const nameOffset = 30;
-  invalidName[nameOffset] = 0xff;
+  const centralOffset = invalidName.readUInt32LE(invalidName.length - 22 + 16);
+  invalidName[30] = 0xff;
+  invalidName[centralOffset + 46] = 0xff;
   assert.equal(inspectZipArchive(invalidName).reason, "entry_name_encoding_invalid");
   const zip64 = zip([{ name: "a", data: "x" }]);
   const eocd = zip64.length - 22;
