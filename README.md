@@ -4,17 +4,22 @@ Isolated runtime policy primitives for the Katia plugin ecosystem.
 
 ## Mission 005: permission policy foundation
 
-This repository currently contains a **standalone permission evaluator**. It is not connected to a deployed Worker, D1 database, plugin store, or live plugin execution.
+This repository contains a standalone permission evaluator in `src/permission-policy.js`. It uses a fail-closed policy and allows an action only when the installation is enabled, plugin and approval records are approved, identity/version/hash values match, granted permissions are a subset of requested permissions, and the action's required permissions are granted.
 
-The evaluator in `src/permission-policy.js` uses a fail-closed policy. It allows an action only when:
+The evaluator is pure. It does not fetch records, verify signatures, execute plugin code, or establish that supplied records are trustworthy.
 
-- The installation is explicitly enabled.
-- Both the plugin record and approval record are approved.
-- Plugin ID, version, and package hash match across the records.
-- Granted permissions are a subset of requested permissions.
-- Every permission required by the action is granted.
+## Mission 006: isolated permission gate
 
-Missing, malformed, or inconsistent data is denied. The evaluator is pure: it does not fetch records, verify signatures, execute plugin code, or establish that supplied records are trustworthy. The caller must authenticate and validate the source of those records.
+`src/permission-gate.js` adds a small integration boundary around the evaluator. It receives an explicitly injected repository with four methods:
+
+- `getInstallation(pluginId)`
+- `getPlugin(pluginId)`
+- `getApproval(pluginId)`
+- `getAction(pluginId, actionId)`
+
+The gate loads those records, denies missing or unavailable records, and passes the loaded values to the policy evaluator. Repository errors are converted to a generic denial so internal storage details are not returned.
+
+**Trust boundary:** the injected repository is responsible for authenticating records and ensuring that action definitions come from a trusted catalog. The gate is not a database adapter, signature verifier, sandbox, or plugin executor. It never runs plugin code and must not be treated as production-ready.
 
 ## Run checks
 
@@ -25,6 +30,13 @@ npm run check
 npm test
 ```
 
-## Important limitations
+## Remaining work before production
 
-This is a policy primitive, not a sandbox or a complete security boundary. Before production use, the calling runtime must securely load trusted approval and installation records, verify package integrity, validate action inputs, enforce resource limits, and apply this policy at every action boundary. Integration and runtime security testing are not yet implemented.
+- Implement and review an authenticated repository adapter.
+- Verify package integrity against a trusted digest/signature.
+- Validate action inputs and enforce resource/time limits.
+- Apply authorization at every action execution boundary.
+- Add integration tests against a disposable test database and staging service.
+- Perform independent security review before any production rollout.
+
+No deployed Worker, D1 database, plugin store, or live Katia environment is modified by this mission.
