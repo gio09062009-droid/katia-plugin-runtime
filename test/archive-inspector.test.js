@@ -101,10 +101,26 @@ test("rejects duplicate paths and file-directory prefix conflicts", () => {
   ])).reason, "file_directory_path_conflict");
 });
 
+test("rejects normalized Unicode collisions and Windows path hazards", () => {
+  assert.equal(inspectZipArchive(zip([
+    { name: "caf\u00e9.txt", data: "x" }, { name: "cafe\u0301.txt", data: "y" }
+  ])).reason, "duplicate_entry_path");
+  assert.equal(inspectZipArchive(zip([{ name: "folder./file.txt", data: "x" }])).reason,
+    "unsafe_entry_path");
+  assert.equal(inspectZipArchive(zip([{ name: "a".repeat(256) + ".txt", data: "x" }])).reason,
+    "unsafe_entry_path");
+});
+
 test("rejects Unix symlinks and special file types", () => {
   assert.equal(inspectZipArchive(zip([
     { name: "link", data: "target", platform: "unix", mode: 0xa1ff }
   ])).reason, "special_file_type_unsupported");
+});
+
+test("rejects Windows reparse points", () => {
+  assert.equal(inspectZipArchive(zip([
+    { name: "junction", data: "target", external: 0x00000400 }
+  ])).reason, "reparse_point_unsupported");
 });
 
 test("rejects encryption, unsupported compression, and malformed flags", () => {
