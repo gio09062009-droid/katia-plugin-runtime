@@ -84,7 +84,9 @@ test("denies malformed permission lists and duplicate entries", () => {
   for (const mutate of [
     (input) => { input.plugin.requestedPermissions = "profile.read"; },
     (input) => { input.installation.grantedPermissions = ["profile.read", "profile.read"]; },
-    (input) => { input.action.requiredPermissions = ["" ]; }
+    (input) => { input.action.requiredPermissions = ["" ]; },
+    (input) => { input.action.requiredPermissions = [" profile.read"]; },
+    (input) => { input.plugin.id = " example.plugin"; }
   ]) {
     const input = validInput();
     mutate(input);
