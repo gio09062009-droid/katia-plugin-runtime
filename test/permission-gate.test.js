@@ -23,7 +23,7 @@ const records = () => ({
     hash: "sha256:trusted-package",
     status: "approved"
   },
-  action: { id: "profile.lookup", requiredPermissions: ["profile.read"] }
+  action: { id: "profile.lookup", pluginId: "example.plugin", requiredPermissions: ["profile.read"] }
 });
 
 const makeRepository = (data = records()) => ({
@@ -84,6 +84,16 @@ test("denies when returned action does not match the requested action", async ()
     pluginId: "example.plugin",
     actionId: "profile.lookup"
   })).reason, "action_request_mismatch");
+});
+
+test("denies when action belongs to a different plugin", async () => {
+  const data = records();
+  data.action.pluginId = "another.plugin";
+  const gate = createPermissionGate(makeRepository(data));
+  assert.equal((await gate.authorize({
+    pluginId: "example.plugin",
+    actionId: "profile.lookup"
+  })).reason, "action_plugin_mismatch");
 });
 
 test("denies when the requested action needs an ungranted permission", async () => {
