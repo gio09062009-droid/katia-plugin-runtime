@@ -13,7 +13,7 @@ export function createInstallSimulation({ verifyPackage, repository, permissionG
   if (!isRecord(repository) || !methods.every((name) => typeof repository[name] === "function")) {
     throw new TypeError("installation_repository_contract_invalid");
   }
-  if (!isRecord(permissionGate) || typeof permissionGate.authorize !== "function") {
+  if (!isRecord(permissionGate) || typeof permissionGate.authorizeActivation !== "function") {
     throw new TypeError("permission_gate_required");
   }
 
@@ -69,12 +69,14 @@ export function createInstallSimulation({ verifyPackage, repository, permissionG
         return deny("invalid_activation_request");
       }
       try {
-        const enabled = await repository.setInstallationEnabled(pluginId, true);
-        if (!isRecord(enabled) || enabled.enabled !== true) return deny("activation_state_not_saved");
-        const authorization = await permissionGate.authorize({ pluginId, actionId });
+        const authorization = await permissionGate.authorizeActivation({ pluginId, actionId });
         if (!isRecord(authorization) || authorization.allowed !== true) {
-          await repository.setInstallationEnabled(pluginId, false);
           return deny("activation_authorization_denied");
+        }
+        const enabled = await repository.setInstallationEnabled(pluginId, true);
+        if (!isRecord(enabled) || enabled.enabled !== true) {
+          try { await repository.setInstallationEnabled(pluginId, false); } catch {}
+          return deny("activation_state_not_saved");
         }
         return { ok: true, reason: "activation_authorized", enabled: true };
       } catch {
