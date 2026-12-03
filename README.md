@@ -15,9 +15,9 @@ The evaluator is pure. It does not fetch records, verify signatures, execute plu
 - `getInstallation(pluginId)`
 - `getPlugin(pluginId)`
 - `getApproval(pluginId)`
-- `getAction(pluginId, actionId)`
+- `getAction(pluginId, actionId)`, which must return an action containing its canonical `id`
 
-The gate loads those records, denies missing or unavailable records, and passes the loaded values to the policy evaluator. Repository errors are converted to a generic denial so internal storage details are not returned.
+The gate loads those records, checks that the returned plugin and action IDs exactly match the request, denies missing or unavailable records, and passes the loaded values to the policy evaluator. Repository errors are converted to a generic denial so internal storage details are not returned.
 
 **Trust boundary:** the injected repository is responsible for authenticating records and ensuring that action definitions come from a trusted catalog. The gate is not a database adapter, signature verifier, sandbox, or plugin executor. It never runs plugin code and must not be treated as production-ready.
 
@@ -34,7 +34,7 @@ npm test
 
 - Implement and review an authenticated repository adapter.
 - Verify package integrity against a trusted digest/signature.
-- Validate action inputs and enforce resource/time limits.
+- Validate action inputs and enforce resource limits.
 - Apply authorization at every action execution boundary.
 - Add integration tests against a disposable test database and staging service.
 - Perform independent security review before any production rollout.
