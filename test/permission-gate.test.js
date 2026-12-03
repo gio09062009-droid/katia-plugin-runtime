@@ -96,6 +96,23 @@ test("denies when action belongs to a different plugin", async () => {
   })).reason, "action_plugin_mismatch");
 });
 
+test("activation authorization evaluates a disabled candidate without mutating storage", async () => {
+  const data = records();
+  data.installation.enabled = false;
+  const gate = createPermissionGate(makeRepository(data));
+  assert.deepEqual(await gate.authorizeActivation({
+    pluginId: "example.plugin", actionId: "profile.lookup"
+  }), { allowed: true, reason: "authorized" });
+  assert.equal(data.installation.enabled, false);
+});
+
+test("activation authorization rejects an already enabled installation", async () => {
+  const gate = createPermissionGate(makeRepository(records()));
+  assert.equal((await gate.authorizeActivation({
+    pluginId: "example.plugin", actionId: "profile.lookup"
+  })).reason, "installation_not_disabled");
+});
+
 test("denies when the requested action needs an ungranted permission", async () => {
   const data = records();
   data.action.requiredPermissions = ["storage.write"];
