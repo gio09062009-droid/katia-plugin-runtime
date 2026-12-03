@@ -90,6 +90,14 @@ The result is a set of file buffers plus the verified manifest and digest. This 
 
 The end-to-end lifecycle test now uses this preparation pipeline before the in-memory repository simulation.
 
+## Mission 017: permission-gated host action dispatch
+
+`src/action-dispatcher.js` dispatches only to explicitly registered host-owned handlers. Each invocation validates a bounded JSON-only input, asks the permission gate again, then calls the matching host handler with a frozen sanitized copy. Handler errors are hidden and output is also constrained to bounded JSON.
+
+The dispatcher does not load, import, or execute code from plugin packages. A plugin manifest can request permissions and describe actions, but the executable implementation remains host-owned and explicitly registered. This is a deliberate trust boundary, not a general-purpose arbitrary-code plugin sandbox.
+
+The end-to-end integration test now proves that a disabled installation cannot invoke the host handler, while an activated installation with granted permission can dispatch through the permission gate.
+
 ## Run checks
 
 Requires Node.js 22 or newer.
