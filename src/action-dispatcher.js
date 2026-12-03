@@ -102,8 +102,16 @@ export function createActionDispatcher({ permissionGate, handlers, maxInputBytes
 
   const registry = new Map();
   for (const item of handlers) {
-    if (!isRecord(item) || !isIdentifier(item.pluginId) || !isIdentifier(item.actionId) ||
-        typeof item.handler !== "function" || Reflect.ownKeys(item).length !== 3) {
+    if (!isRecord(item)) throw new TypeError("host_handler_record_invalid");
+    const ownKeys = Reflect.ownKeys(item);
+    if (ownKeys.length !== 3 ||
+        !["pluginId", "actionId", "handler"].every((key) => ownKeys.includes(key)) ||
+        ownKeys.some((key) => {
+          const descriptor = Object.getOwnPropertyDescriptor(item, key);
+          return !descriptor || !("value" in descriptor) || !descriptor.enumerable;
+        }) ||
+        !isIdentifier(item.pluginId) || !isIdentifier(item.actionId) ||
+        typeof item.handler !== "function") {
       throw new TypeError("host_handler_record_invalid");
     }
     const key = item.pluginId + "\0" + item.actionId;
