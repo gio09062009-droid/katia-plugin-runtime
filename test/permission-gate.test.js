@@ -57,6 +57,21 @@ test("denies invalid request identifiers and null request before repository acce
   assert.equal(calls, 0);
 });
 
+test("rejects control characters in plugin and action identifiers", async () => {
+  let calls = 0;
+  const repository = Object.fromEntries([
+    "getInstallation", "getPlugin", "getApproval", "getAction"
+  ].map((name) => [name, async () => { calls++; return {}; }]));
+  const gate = createPermissionGate(repository);
+  assert.equal((await gate.authorize({
+    pluginId: "example.plugin\u0000evil", actionId: "profile.lookup"
+  })).reason, "invalid_request");
+  assert.equal((await gate.authorize({
+    pluginId: "example.plugin", actionId: "profile.\u007flookup"
+  })).reason, "invalid_request");
+  assert.equal(calls, 0);
+});
+
 test("denies when any trusted record is missing", async () => {
   const data = records();
   data.approval = null;
