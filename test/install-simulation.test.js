@@ -3,14 +3,16 @@ import assert from "node:assert/strict";
 import { createInstallSimulation } from "../src/install-simulation.js";
 
 const manifest = { schema: 1, pluginId: "com.katia.demo", version: "1.2.3",
-  packageDigest: "sha256:" + "a".repeat(64), permissions: ["katia.memory.read", "katia.ui.notify"] };
+  packageDigest: "sha256:" + "a".repeat(64), permissions: ["katia.memory.read", "katia.ui.notify"],
+  actions: [{ id: "notify", requiredPermissions: ["katia.ui.notify"] }] };
 
 function setup(options = {}) {
   const state = { enabled: false, created: 0 };
   const repository = {
     async getPlugin(id) { return { id, version: manifest.version,
       hash: options.pluginHash ?? manifest.packageDigest, status: options.pluginStatus ?? "approved",
-      requestedPermissions: options.requestedPermissions ?? manifest.permissions }; },
+      requestedPermissions: options.requestedPermissions ?? manifest.permissions,
+      actions: options.actions ?? manifest.actions }; },
     async getApproval(pluginId) { return { pluginId, version: manifest.version,
       hash: options.approvalHash ?? manifest.packageDigest, status: options.approvalStatus ?? "approved" }; },
     async createInstallation(record) { state.created++; state.enabled = record.enabled; return { ...record }; },
