@@ -101,7 +101,7 @@ test("denied authorization rolls activation back", async () => {
 });
 test("repository failures fail closed without leaking errors", async () => {
   const flow = createInstallSimulation({
-    verifyPackage: async () => ({ valid: true, manifest }),
+    verifyPackage: async () => ({ valid: true, manifest, packageDigest: manifest.packageDigest }),
     repository: {
       async getPlugin() { throw new Error("private database details"); },
       async getApproval() { return {}; }, async createInstallation() { return {}; },
