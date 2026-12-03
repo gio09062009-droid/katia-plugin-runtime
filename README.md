@@ -10,45 +10,41 @@ Isolated runtime security primitives for the Katia plugin ecosystem.
 
 `src/permission-gate.js` wraps the evaluator with injected repository methods: `getInstallation(pluginId)`, `getPlugin(pluginId)`, `getApproval(pluginId)`, and `getAction(pluginId, actionId)`. It checks exact plugin/action IDs and denies missing records, malformed requests, repository failures, and mismatches. The repository must authenticate records and serve actions from a trusted catalog.
 
-## Mission 007: package integrity and signed manifests
+## Missions 007–008: signatures and trusted keys
 
-- `src/package-integrity.js` checks package bytes against a canonical SHA-256 digest.
-- `src/signed-manifest.js` verifies Ed25519 signatures over the exact manifest bytes.
+- `src/signed-manifest.js` verifies Ed25519 signatures over exact manifest bytes.
+- `src/trusted-keyring.js` checks an immutable snapshot of authenticated key records, including key ID, purpose, status, and validity window.
+- `src/package-integrity.js` compares package bytes with a canonical SHA-256 digest.
 
-The caller must verify the signature before parsing or acting on the same manifest bytes. A valid signature proves that the corresponding private key signed those bytes; it does not prove that the package is harmless or that manifest fields are acceptable.
-
-## Mission 008: trusted keyring policy
-
-`src/trusted-keyring.js` builds an immutable in-memory snapshot from key records supplied by the caller. It requires unique canonical key IDs, Ed25519 keys, the `manifest-signing` purpose, explicit active/revoked status, and a valid time window. Verification rejects unknown, revoked, not-yet-valid, expired, or malformed key references before delegating signature verification.
-
-The caller must authenticate and securely distribute the key records. This module does not implement key rotation, revocation propagation, rollback protection, or emergency key replacement.
+The caller must authenticate and securely distribute key records. Key rotation, revocation propagation, rollback protection, and emergency replacement are not implemented.
 
 ## Mission 009: proposed manifest contract (schema 1)
 
-`src/manifest-validator.js` validates the structure of a proposed plugin manifest. Required fields:
+`src/manifest-validator.js` validates a proposed manifest with schema 1, reverse-domain plugin ID, semantic version, SHA-256 package digest, and 1–32 unique permission identifiers. Optional display metadata is bounded, and unknown top-level fields are rejected.
 
-- `schema`: integer `1`
-- `pluginId`: lowercase reverse-domain identifier, for example `com.katia.example`
-- `version`: semantic version
-- `packageDigest`: lowercase `sha256:<64 hex characters>`
-- `permissions`: 1–32 unique permission identifiers
+This remains a **proposed contract**, not a description of the current Store, SDK, Worker, or D1 schema. It must be reconciled with their actual data model before integration. Permission names are checked syntactically only; this module does not define or grant them.
 
-Optional display metadata: `name` (1–80 characters) and `description` (up to 500 characters). Unknown top-level fields are rejected.
+## Mission 010: isolated package verification pipeline
 
-This is a **proposed v1 contract**, not a claim about the current Store, SDK, Worker, or D1 schema. Those repositories do not yet publish a manifest specification. The contract must be reconciled with their real data model before integration. Permission identifiers are syntactically validated only; this module does not grant permissions or define what they do.
+`src/package-verification.js` composes the existing primitives into one fail-closed verification step. It:
 
-The validator accepts an already parsed JavaScript object. The caller must first verify the signature over the exact original bytes, then parse those same bytes, then validate the resulting object. This validator does not verify signatures, compute package digests, fetch files, install packages, or execute plugin code.
+1. Validates input types and enforces manifest (64 KiB) and package (25 MiB) size limits.
+2. Copies the supplied byte arrays to stable snapshots.
+3. Verifies the signature using the supplied trusted keyring **before parsing**.
+4. Parses the exact verified manifest bytes as strict UTF-8 JSON.
+5. Validates the parsed manifest against proposed schema 1.
+6. Verifies the package bytes against the signed SHA-256 digest.
+
+A successful result means only that the supplied bytes passed these checks under the supplied keyring. It does **not** install, enable, unpack, import, or execute the package. The keyring must itself come from an authenticated source; this module does not download artifacts or establish registry trust.
 
 ## Verification order
 
-1. Load key records from an authenticated source.
-2. Select the exact key ID and verify the signature over the original manifest bytes.
-3. Parse those same verified bytes.
-4. Validate the parsed object against schema 1.
-5. Compare the package bytes against the manifest's digest.
-6. Pass only verified metadata to a separately designed install flow.
+1. Obtain an authenticated key registry and build the trusted keyring.
+2. Acquire manifest bytes, signature, key ID, and package bytes through a controlled transport.
+3. Call `verifyPluginPackage` and proceed only on `valid: true`.
+4. Hand verified bytes to a future, separately reviewed installation stage.
 
-These primitives are not connected to a package installation pipeline, Worker, D1 database, or plugin execution boundary. They do not execute or sandbox plugin code.
+The current verification function is an isolated library primitive. It is not connected to a package installation pipeline, Worker, D1 database, Store, or plugin execution boundary. No plugin code is executed or sandboxed.
 
 ## Run checks
 
@@ -61,10 +57,10 @@ npm test
 
 ## Remaining work before production
 
-- Publish and reconcile a canonical manifest contract across Store, SDK, API, and Runtime.
-- Authenticate and distribute the key registry; design rotation, revocation propagation, rollback protection, and emergency key replacement.
-- Connect signature, manifest, and digest verification to a controlled package acquisition/install pipeline.
-- Implement an authenticated repository adapter.
+- Reconcile and publish a canonical manifest contract across Store, SDK, API, and Runtime.
+- Authenticate key registry distribution; implement rotation, revocation propagation, rollback protection, and emergency replacement.
+- Build a controlled package acquisition and installation pipeline, including archive path and extraction limits.
+- Implement an authenticated repository adapter and bind authorization to the verified package identity.
 - Validate action inputs and enforce resource/time limits at every execution boundary.
 - Add integration tests against a disposable test database and staging service.
 - Obtain independent security review before any production rollout.
