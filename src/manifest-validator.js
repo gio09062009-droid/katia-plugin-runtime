@@ -41,10 +41,10 @@ export function validatePluginManifest(manifest) {
   }
 
   if (manifest.schema !== 1) errors.push(issue("schema", "unsupported_schema"));
-  if (typeof manifest.pluginId !== "string" || !PLUGIN_ID.test(manifest.pluginId)) {
+  if (typeof manifest.pluginId !== "string" || manifest.pluginId.length > 128 || !PLUGIN_ID.test(manifest.pluginId)) {
     errors.push(issue("pluginId", "invalid_plugin_id"));
   }
-  if (typeof manifest.version !== "string" || !SEMVER.test(manifest.version)) {
+  if (typeof manifest.version !== "string" || manifest.version.length > 128 || !SEMVER.test(manifest.version)) {
     errors.push(issue("version", "invalid_semver"));
   }
   if (typeof manifest.packageDigest !== "string" || !SHA256.test(manifest.packageDigest)) {
@@ -61,7 +61,7 @@ export function validatePluginManifest(manifest) {
   } else {
     const seen = new Set();
     manifest.permissions.forEach((permission, index) => {
-      if (typeof permission !== "string" || !PERMISSION.test(permission)) {
+      if (typeof permission !== "string" || permission.length > 128 || !PERMISSION.test(permission)) {
         errors.push(issue("permissions[" + index + "]", "invalid_permission"));
       } else if (seen.has(permission)) {
         errors.push(issue("permissions[" + index + "]", "duplicate_permission"));
@@ -89,7 +89,7 @@ export function validatePluginManifest(manifest) {
             errors.push(issue(path + "." + key, "unknown_action_field"));
           }
         }
-        if (typeof action.id !== "string" || !ACTION_ID.test(action.id)) {
+        if (typeof action.id !== "string" || action.id.length > 128 || !ACTION_ID.test(action.id)) {
           errors.push(issue(path + ".id", "invalid_action_id"));
         } else if (actionIds.has(action.id)) {
           errors.push(issue(path + ".id", "duplicate_action_id"));
@@ -102,7 +102,7 @@ export function validatePluginManifest(manifest) {
         } else {
           const seenPermissions = new Set();
           required.forEach((permission, permissionIndex) => {
-            if (typeof permission !== "string" || !PERMISSION.test(permission)) {
+            if (typeof permission !== "string" || permission.length > 128 || !PERMISSION.test(permission)) {
               errors.push(issue(path + ".requiredPermissions[" + permissionIndex + "]", "invalid_permission"));
             } else if (seenPermissions.has(permission)) {
               errors.push(issue(path + ".requiredPermissions[" + permissionIndex + "]", "duplicate_permission"));
