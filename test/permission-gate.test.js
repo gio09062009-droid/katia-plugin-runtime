@@ -51,7 +51,9 @@ test("authorizes using records for the authenticated user and installed version"
   const gate = createPermissionGate(makeRepository());
   assert.deepEqual(await gate.authorize(request()), {
     allowed: true,
-    reason: "authorized"
+    reason: "authorized",
+    pluginVersion: "1.2.0",
+    packageSha256: "sha256:trusted-package"
   });
 });
 
