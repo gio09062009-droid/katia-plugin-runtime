@@ -13,7 +13,10 @@ export function createMemoryRepository({ plugins = [], approvals = [], actions =
   return Object.freeze({
     async getPlugin(pluginId) { return clone(pluginRecords.get(pluginId)); },
     async getApproval(pluginId) { return clone(approvalRecords.get(pluginId)); },
-    async getAction(_pluginId, actionId) { return clone(actionRecords.get(actionId)); },
+    async getAction(pluginId, actionId) {
+      const action = actionRecords.get(actionId);
+      return action?.pluginId === pluginId ? clone(action) : undefined;
+    },
     async getInstallation(pluginId) { return clone(installations.get(pluginId)); },
     async createInstallation(record) {
       if (!record || typeof record !== "object" || record.enabled !== false ||
