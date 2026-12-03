@@ -1,12 +1,12 @@
 {
   "name": "katia-plugin-runtime",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Isolated fail-closed authorization, package verification, and installation lifecycle primitives for the Katia plugin runtime.",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/permission-policy.js && node --check src/permission-gate.js && node --check src/package-integrity.js && node --check src/signed-manifest.js && node --check src/trusted-keyring.js && node --check src/manifest-validator.js && node --check src/package-verification.js && node --check src/install-simulation.js && node --check test/permission-policy.test.js && node --check test/permission-gate.test.js && node --check test/package-integrity.test.js && node --check test/signed-manifest.test.js && node --check test/trusted-keyring.test.js && node --check test/manifest-validator.test.js && node --check test/package-verification.test.js && node --check test/install-simulation.test.js"
+    "check": "node --check src/permission-policy.js && node --check src/permission-gate.js && node --check src/package-integrity.js && node --check src/signed-manifest.js && node --check src/trusted-keyring.js && node --check src/manifest-validator.js && node --check src/package-verification.js && node --check src/install-simulation.js && node --check test/permission-policy.test.js && node --check test/permission-gate.test.js && node --check test/package-integrity.test.js && node --check test/signed-manifest.test.js && node --check test/trusted-keyring.test.js && node --check test/manifest-validator.test.js && node --check test/package-verification.test.js && node --check test/install-simulation.test.js && node --check test/helpers/memory-repository.js && node --check test/integration/install-lifecycle.integration.test.js"
   }
 }
