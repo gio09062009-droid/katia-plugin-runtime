@@ -7,15 +7,14 @@ const clone = (value) => value === undefined ? undefined : structuredClone(value
 export function createMemoryRepository({ plugins = [], approvals = [], actions = [] } = {}) {
   const pluginRecords = new Map(plugins.map((item) => [item.id, clone(item)]));
   const approvalRecords = new Map(approvals.map((item) => [item.pluginId, clone(item)]));
-  const actionRecords = new Map(actions.map((item) => [item.id, clone(item)]));
+  const actionRecords = new Map(actions.map((item) => [item.pluginId + "\\0" + item.id, clone(item)]));
   const installations = new Map();
 
   return Object.freeze({
     async getPlugin(pluginId) { return clone(pluginRecords.get(pluginId)); },
     async getApproval(pluginId) { return clone(approvalRecords.get(pluginId)); },
     async getAction(pluginId, actionId) {
-      const action = actionRecords.get(actionId);
-      return action?.pluginId === pluginId ? clone(action) : undefined;
+      return clone(actionRecords.get(pluginId + "\\0" + actionId));
     },
     async getInstallation(pluginId) { return clone(installations.get(pluginId)); },
     async createInstallation(record) {
