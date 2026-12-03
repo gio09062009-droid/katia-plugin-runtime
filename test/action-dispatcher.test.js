@@ -106,6 +106,18 @@ test("rejects invalid, cyclic, oversized, and accessor-based inputs", async () =
   }
 });
 
+test("rejects control characters in JSON object keys", async () => {
+  const { permissionGate } = gate();
+  const dispatcher = createActionDispatcher({
+    permissionGate,
+    handlers: [{ pluginId: "com.katia.demo", actionId: "run", handler: async () => true }]
+  });
+  const input = { ["bad\u0000key"]: "value" };
+  assert.equal((await dispatcher.dispatch({
+    pluginId: "com.katia.demo", actionId: "run", input
+  })).reason, "action_input_invalid");
+});
+
 test("rejects prototype-pollution keys and non-JSON object types", async () => {
   const { permissionGate } = gate();
   const dispatcher = createActionDispatcher({
@@ -135,6 +147,18 @@ test("rejects unknown handlers and duplicate handler registrations", async () =>
       { pluginId: "com.katia.demo", actionId: "same", handler: async () => false }
     ]
   }), /duplicate_host_handler/);
+});
+
+test("rejects cyclic and accessor-based host output", async () => {
+  const { permissionGate } = gate();
+  const cyclic = {}; cyclic.self = cyclic;
+  const dispatcher = createActionDispatcher({
+    permissionGate,
+    handlers: [{ pluginId: "com.katia.demo", actionId: "bad-output", handler: async () => cyclic }]
+  });
+  assert.equal((await dispatcher.dispatch({
+    pluginId: "com.katia.demo", actionId: "bad-output"
+  })).reason, "host_handler_failed");
 });
 
 test("hides handler exceptions and rejects invalid host output", async () => {
