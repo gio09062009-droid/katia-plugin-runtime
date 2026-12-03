@@ -15,7 +15,7 @@ const isIdentifier = (value) =>
  * - getInstallation(pluginId)
  * - getPlugin(pluginId)
  * - getApproval(pluginId)
- * - getAction(pluginId, actionId), returning an action with its canonical id
+ * - getAction(pluginId, actionId), returning an action with its canonical id and pluginId
  */
 export function createPermissionGate(repository) {
   const methods = [
@@ -60,6 +60,9 @@ export function createPermissionGate(repository) {
         }
         if (action.id !== actionId) {
           return deny("action_request_mismatch");
+        }
+        if (action.pluginId !== pluginId) {
+          return deny("action_plugin_mismatch");
         }
 
         return evaluatePluginPermission({
