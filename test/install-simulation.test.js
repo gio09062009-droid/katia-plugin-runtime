@@ -16,7 +16,7 @@ function setup(options = {}) {
     async createInstallation(record) { state.created++; state.enabled = record.enabled; return { ...record }; },
     async setInstallationEnabled(_id, enabled) { state.enabled = enabled; return { enabled }; }
   };
-  const permissionGate = { async authorize() {
+  const permissionGate = { async authorizeActivation() {
     return typeof options.authorize === "function" ? options.authorize(state) :
       (options.authorize ?? { allowed: true });
   }};
@@ -48,7 +48,7 @@ test("verification result digest must match its manifest", async () => {
   };
   const flow = createInstallSimulation({
     verifyPackage: async () => ({ valid: true, manifest, packageDigest: "sha256:" + "f".repeat(64) }),
-    repository, permissionGate: { async authorize() { return { allowed: true }; } }
+    repository, permissionGate: { async authorizeActivation() { return { allowed: true }; } }
   });
   assert.equal((await flow.install({ grantedPermissions: [] })).reason, "verified_manifest_invalid");
   assert.equal(state.created, 0);
@@ -107,7 +107,7 @@ test("repository failures fail closed without leaking errors", async () => {
       async getApproval() { return {}; }, async createInstallation() { return {}; },
       async setInstallationEnabled() { throw new Error("private database details"); }
     },
-    permissionGate: { async authorize() { return { allowed: true }; } }
+    permissionGate: { async authorizeActivation() { return { allowed: true }; } }
   });
   assert.equal((await flow.install({ grantedPermissions: [] })).reason, "installation_repository_unavailable");
   assert.equal((await flow.activate({ pluginId: manifest.pluginId, actionId: "x", consent: true })).reason,
