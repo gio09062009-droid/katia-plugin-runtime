@@ -1,7 +1,7 @@
-const PLUGIN_ID = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:\\.[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*)+$/;
-const SEMVER = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$/;
+const PLUGIN_ID = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*)+$/;
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const SHA256 = /^sha256:[a-f0-9]{64}$/;
-const PERMISSION = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:\\.[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*)+$/;
+const PERMISSION = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:\.[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*)+$/;
 const ALLOWED_FIELDS = new Set([
   "schema",
   "pluginId",
@@ -59,9 +59,9 @@ export function validatePluginManifest(manifest) {
     const seen = new Set();
     manifest.permissions.forEach((permission, index) => {
       if (typeof permission !== "string" || !PERMISSION.test(permission)) {
-        errors.push(issue(`permissions[${index}]`, "invalid_permission"));
+        errors.push(issue(\`permissions[\${index}]\`, "invalid_permission"));
       } else if (seen.has(permission)) {
-        errors.push(issue(`permissions[${index}]`, "duplicate_permission"));
+        errors.push(issue(\`permissions[\${index}]\`, "duplicate_permission"));
       } else {
         seen.add(permission);
       }
