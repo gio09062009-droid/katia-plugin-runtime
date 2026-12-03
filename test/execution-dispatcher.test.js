@@ -152,7 +152,7 @@ test("does not expose sandbox exceptions or executor-provided error details", as
   const throwing = makeDispatcher({
     execute: async () => { throw new Error("private runtime details"); }
   });
-  assert.deepEqual(await throwing.dispatch(request()), {
+  assert.deepEqual(await throwing.dispatcher.dispatch(request()), {
     executed: false,
     reason: "sandbox_execution_unavailable"
   });
@@ -160,7 +160,7 @@ test("does not expose sandbox exceptions or executor-provided error details", as
   const failed = makeDispatcher({
     execute: async () => ({ ok: false, error: "private runtime details" })
   });
-  assert.deepEqual(await failed.dispatch(request()), {
+  assert.deepEqual(await failed.dispatcher.dispatch(request()), {
     executed: false,
     reason: "sandbox_execution_failed"
   });
@@ -170,7 +170,7 @@ test("rejects malformed or oversized sandbox results", async () => {
   const malformed = makeDispatcher({
     execute: async () => ({ ok: true, output: undefined })
   });
-  assert.deepEqual(await malformed.dispatch(request()), {
+  assert.deepEqual(await malformed.dispatcher.dispatch(request()), {
     executed: false,
     reason: "sandbox_result_invalid"
   });
@@ -178,7 +178,7 @@ test("rejects malformed or oversized sandbox results", async () => {
   const oversized = makeDispatcher({
     execute: async () => ({ ok: true, output: { text: "x".repeat(17 * 1024) } })
   });
-  assert.deepEqual(await oversized.dispatch(request()), {
+  assert.deepEqual(await oversized.dispatcher.dispatch(request()), {
     executed: false,
     reason: "sandbox_result_invalid"
   });
