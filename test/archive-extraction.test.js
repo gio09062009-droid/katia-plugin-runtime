@@ -18,6 +18,15 @@ test("extracts stored and deflated files into memory", () => {
   assert.equal(result.files[1].bytes.toString(), "image fixture");
 });
 
+test("extracts entries that use a ZIP data descriptor", () => {
+  const archive = createZipFixture([{
+    name: "descriptor.txt", data: "descriptor content", descriptor: true
+  }]);
+  const result = extractZipArchiveToMemory(archive);
+  assert.equal(result.valid, true);
+  assert.equal(result.files[0].bytes.toString(), "descriptor content");
+});
+
 test("rejects a corrupt deflate stream", () => {
   const archive = createZipFixture([{
     name: "broken.bin", data: "expected data", method: 8,
