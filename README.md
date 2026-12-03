@@ -46,6 +46,14 @@ A successful result means only that the supplied bytes passed these checks under
 
 The current verification function is an isolated library primitive. It is not connected to a package installation pipeline, Worker, D1 database, Store, or plugin execution boundary. No plugin code is executed or sandboxed.
 
+## Mission 011: isolated installation lifecycle simulation
+
+`src/install-simulation.js` coordinates a proposed install/activation lifecycle using injected verification, repository, and permission-gate dependencies. It binds the verified manifest identity and digest to trusted plugin/approval records, limits grants to manifest permissions and trusted requested permissions, and creates installations **disabled**.
+
+Activation is separate and requires explicit consent. The coordinator enables the installation only to ask the permission gate for authorization; a denial triggers a best-effort rollback to disabled. Repository errors fail closed.
+
+This is an orchestration prototype, not a production installer. It does not extract archives, write to D1, authenticate repository responses, execute plugin code, or provide a sandbox. Production integration requires authenticated records, durable/atomic state transitions, and stronger transactional handling for rollback and concurrency.
+
 ## Run checks
 
 Requires Node.js 22 or newer.
