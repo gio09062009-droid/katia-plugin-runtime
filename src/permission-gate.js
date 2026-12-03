@@ -15,7 +15,7 @@ const isIdentifier = (value) =>
  * - getInstallation(pluginId)
  * - getPlugin(pluginId)
  * - getApproval(pluginId)
- * - getAction(pluginId, actionId)
+ * - getAction(pluginId, actionId), returning an action with its canonical id
  */
 export function createPermissionGate(repository) {
   const methods = [
@@ -47,6 +47,14 @@ export function createPermissionGate(repository) {
 
         if (![installation, plugin, approval, action].every(isRecord)) {
           return deny("trusted_record_missing");
+        }
+
+        // Bind the loaded records to the exact request, not merely to each other.
+        if (plugin.id !== pluginId) {
+          return deny("plugin_request_mismatch");
+        }
+        if (action.id !== actionId) {
+          return deny("action_request_mismatch");
         }
 
         return evaluatePluginPermission({
