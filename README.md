@@ -8,7 +8,7 @@ Isolated runtime security primitives for the Katia plugin ecosystem.
 
 ## Mission 006: isolated permission gate
 
-`src/permission-gate.js` wraps the evaluator with injected repository methods: `getInstallation(pluginId)`, `getPlugin(pluginId)`, `getApproval(pluginId)`, and `getAction(pluginId, actionId)`. It checks exact plugin/action IDs and denies missing records, malformed requests, repository failures, and mismatches. The repository must authenticate records and serve actions from a trusted catalog.
+`src/permission-gate.js` wraps the evaluator with injected repository methods: `getInstallation(pluginId)`, `getPlugin(pluginId)`, `getApproval(pluginId)`, and `getAction(pluginId, actionId)`. It checks exact plugin/action IDs, binds action records to the requesting plugin ID, and denies missing records, malformed requests, repository failures, and mismatches. Its activation preflight evaluates a disabled installation as a local candidate without changing persisted state. The repository must authenticate records and serve actions from a trusted catalog.
 
 ## Missions 007–008: signatures and trusted keys
 
@@ -50,7 +50,7 @@ The current verification function is an isolated library primitive. It is not co
 
 `src/install-simulation.js` coordinates a proposed install/activation lifecycle using injected verification, repository, and permission-gate dependencies. It binds the verified manifest identity and digest to trusted plugin/approval records, limits grants to manifest permissions and trusted requested permissions, and creates installations **disabled**.
 
-Activation is separate and requires explicit consent. The coordinator enables the installation only to ask the permission gate for authorization; a denial triggers a best-effort rollback to disabled. Repository errors fail closed.
+Activation is separate and requires explicit consent. The permission gate first evaluates a local enabled-candidate without mutating stored state; only after that preflight succeeds does the coordinator request the state change. This avoids exposing a temporarily enabled installation during authorization. Repository errors fail closed. The repository still needs an atomic compare-and-set/transaction that rechecks approval and package identity at commit time to prevent races with revocation or concurrent updates.
 
 This is an orchestration prototype, not a production installer. It does not extract archives, write to D1, authenticate repository responses, execute plugin code, or provide a sandbox. Production integration requires authenticated records, durable/atomic state transitions, and stronger transactional handling for rollback and concurrency.
 
