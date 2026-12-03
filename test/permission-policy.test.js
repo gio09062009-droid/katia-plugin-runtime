@@ -97,6 +97,7 @@ test("denies malformed signed action catalogs", () => {
 test("denies an action when a required permission was not granted", () => {
   const input = validInput();
   input.action.requiredPermissions = ["storage.read"];
+  input.plugin.actions[0].requiredPermissions = ["storage.read"];
   assert.equal(evaluatePluginPermission(input).reason, "permission_not_granted");
 });
 
@@ -132,5 +133,6 @@ test("denies identity strings padded with whitespace", () => {
 test("allows an action requiring no permissions when all records are valid", () => {
   const input = validInput();
   input.action.requiredPermissions = [];
+  input.plugin.actions[0].requiredPermissions = [];
   assert.equal(evaluatePluginPermission(input).allowed, true);
 });
