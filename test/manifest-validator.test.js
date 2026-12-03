@@ -70,6 +70,12 @@ test("requires a bounded non-empty permission list", () => {
   }
 });
 
+test("keeps action declarations optional for manifests with no callable actions", () => {
+  const manifest = validManifest();
+  delete manifest.actions;
+  assert.equal(validatePluginManifest(manifest).valid, true);
+});
+
 test("accepts an empty action catalog and keeps it distinct from unknown fields", () => {
   assert.equal(validatePluginManifest({ ...validManifest(), actions: [] }).valid, true);
 });
