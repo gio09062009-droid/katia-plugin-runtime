@@ -127,7 +127,9 @@ export function inspectZipArchive(input, suppliedLimits = {}) {
     const unixPlatform = [3, 19].includes(madeBy >>> 8);
     const dosAttributes = externalAttributes & 0xffff;
     if (has(dosAttributes, 0x0400)) return deny("reparse_point_unsupported");
-    const modeType = unixPlatform ? ((externalAttributes >>> 16) & 0xf000) : 0;
+    const unixMode = externalAttributes >>> 16;
+    const modeType = unixPlatform ? (unixMode & 0xf000) : 0;
+    if (unixPlatform && (unixMode & 0o6000) !== 0) return deny("privileged_file_mode_unsupported");
     if (modeType !== 0 && modeType !== 0x8000 && modeType !== 0x4000) return deny("special_file_type_unsupported");
 
     const dosDirectory = has(dosAttributes, 0x0010);
