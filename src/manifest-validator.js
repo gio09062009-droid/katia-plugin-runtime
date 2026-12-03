@@ -53,6 +53,7 @@ export function validatePluginManifest(manifest) {
 
   if (
     !Array.isArray(manifest.permissions) ||
+    Object.keys(manifest.permissions).length !== manifest.permissions.length ||
     manifest.permissions.length < 1 ||
     manifest.permissions.length > 32
   ) {
@@ -71,14 +72,15 @@ export function validatePluginManifest(manifest) {
   }
 
   if (manifest.actions !== undefined) {
-    if (!Array.isArray(manifest.actions) || manifest.actions.length > 64) {
+    if (!Array.isArray(manifest.actions) || Object.keys(manifest.actions).length !== manifest.actions.length || manifest.actions.length > 64) {
       errors.push(issue("actions", "invalid_action_catalog"));
     } else {
       const actionIds = new Set();
       manifest.actions.forEach((action, index) => {
         const path = "actions[" + index + "]";
         if (action === null || typeof action !== "object" || Array.isArray(action) ||
-            (Object.getPrototypeOf(action) !== Object.prototype && Object.getPrototypeOf(action) !== null)) {
+            (Object.getPrototypeOf(action) !== Object.prototype && Object.getPrototypeOf(action) !== null) ||
+            Reflect.ownKeys(action).length !== 2) {
           errors.push(issue(path, "action_object_required"));
           return;
         }
@@ -95,7 +97,7 @@ export function validatePluginManifest(manifest) {
           actionIds.add(action.id);
         }
         const required = action.requiredPermissions;
-        if (!Array.isArray(required) || required.length > 32) {
+        if (!Array.isArray(required) || Object.keys(required).length !== required.length || required.length > 32) {
           errors.push(issue(path + ".requiredPermissions", "invalid_action_permission_list"));
         } else {
           const seenPermissions = new Set();
