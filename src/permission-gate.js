@@ -15,16 +15,14 @@ const isPrincipal = (value) =>
  * repository. The caller must supply a principal created by trusted server-side
  * authentication middleware, never by copying client request fields.
  *
- * The repository must scope installation lookup to the principal and return
- * authenticated records. This gate never executes plugin code.
- *
  * Repository contract:
  * - getInstallation({ issuer, subject, pluginId })
- * - getPlugin(pluginId)
- * - getApproval(pluginId)
- * - getAction(pluginId, actionId), returning an action with its canonical id
+ * - getPlugin({ pluginId, version })
+ * - getApproval({ pluginId, version, packageSha256 })
+ * - getAction({ pluginId, version, actionId })
  *
- * The installation record must include ownerIssuer and ownerSubject.
+ * The installation record must include ownerIssuer, ownerSubject, version,
+ * and hash. All repository records must be authenticated by the adapter.
  */
 export function createPermissionGate(repository) {
   const methods = [
@@ -54,22 +52,18 @@ export function createPermissionGate(repository) {
       }
 
       try {
-        const [installation, plugin, approval, action] = await Promise.all([
-          repository.getInstallation({
-            issuer: principal.issuer,
-            subject: principal.subject,
-            pluginId
-          }),
-          repository.getPlugin(pluginId),
-          repository.getApproval(pluginId),
-          repository.getAction(pluginId, actionId)
-        ]);
+        // Load the installation first: its exact version and digest determine
+        // which immutable plugin, approval, and action records may be checked.
+        const installation = await repository.getInstallation({
+          issuer: principal.issuer,
+          subject: principal.subject,
+          pluginId
+        });
 
-        if (![installation, plugin, approval, action].every(isRecord)) {
+        if (!isRecord(installation)) {
           return deny("trusted_record_missing");
         }
 
-        // Bind the installation to the authenticated principal and exact request.
         if (installation.ownerIssuer !== principal.issuer ||
             installation.ownerSubject !== principal.subject) {
           return deny("installation_owner_mismatch");
@@ -77,6 +71,32 @@ export function createPermissionGate(repository) {
         if (installation.pluginId !== pluginId) {
           return deny("installation_plugin_mismatch");
         }
+        if (!isIdentifier(installation.version) ||
+            !isIdentifier(installation.hash)) {
+          return deny("invalid_installation_identity");
+        }
+
+        const versionRef = {
+          pluginId,
+          version: installation.version
+        };
+
+        const [plugin, approval, action] = await Promise.all([
+          repository.getPlugin(versionRef),
+          repository.getApproval({
+            ...versionRef,
+            packageSha256: installation.hash
+          }),
+          repository.getAction({
+            ...versionRef,
+            actionId
+          })
+        ]);
+
+        if (![plugin, approval, action].every(isRecord)) {
+          return deny("trusted_record_missing");
+        }
+
         if (plugin.id !== pluginId) {
           return deny("plugin_request_mismatch");
         }

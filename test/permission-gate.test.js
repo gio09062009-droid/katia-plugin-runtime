@@ -47,7 +47,7 @@ const request = (overrides = {}) => ({
   ...overrides
 });
 
-test("authorizes only with a server-authenticated principal and trusted records", async () => {
+test("authorizes using records for the authenticated user and installed version", async () => {
   const gate = createPermissionGate(makeRepository());
   assert.deepEqual(await gate.authorize(request()), {
     allowed: true,
@@ -55,7 +55,7 @@ test("authorizes only with a server-authenticated principal and trusted records"
   });
 });
 
-test("scopes installation lookup to the authenticated issuer, subject, and plugin", async () => {
+test("scopes installation lookup to issuer, subject, and plugin", async () => {
   let lookup;
   const repository = makeRepository();
   repository.getInstallation = async (args) => {
@@ -69,6 +69,39 @@ test("scopes installation lookup to the authenticated issuer, subject, and plugi
     issuer: principal.issuer,
     subject: principal.subject,
     pluginId: "example.plugin"
+  });
+});
+
+test("loads plugin, approval, and action by the installed immutable version", async () => {
+  const calls = {};
+  const repository = makeRepository();
+  repository.getPlugin = async (args) => {
+    calls.plugin = args;
+    return records().plugin;
+  };
+  repository.getApproval = async (args) => {
+    calls.approval = args;
+    return records().approval;
+  };
+  repository.getAction = async (args) => {
+    calls.action = args;
+    return records().action;
+  };
+  const gate = createPermissionGate(repository);
+
+  await gate.authorize(request());
+  assert.deepEqual(calls, {
+    plugin: { pluginId: "example.plugin", version: "1.2.0" },
+    approval: {
+      pluginId: "example.plugin",
+      version: "1.2.0",
+      packageSha256: "sha256:trusted-package"
+    },
+    action: {
+      pluginId: "example.plugin",
+      version: "1.2.0",
+      actionId: "profile.lookup"
+    }
   });
 });
 
@@ -97,11 +130,28 @@ test("denies invalid request identifiers before repository access", async () => 
   assert.equal(calls, 0);
 });
 
+test("denies missing installation without loading any other records", async () => {
+  let secondaryCalls = 0;
+  const repository = makeRepository();
+  repository.getInstallation = async () => null;
+  repository.getPlugin = async () => { secondaryCalls += 1; return records().plugin; };
+  repository.getApproval = async () => { secondaryCalls += 1; return records().approval; };
+  repository.getAction = async () => { secondaryCalls += 1; return records().action; };
+  const gate = createPermissionGate(repository);
+
+  assert.equal((await gate.authorize(request())).reason, "trusted_record_missing");
+  assert.equal(secondaryCalls, 0);
+});
+
 test("denies when installation belongs to a different subject", async () => {
   const data = records();
   data.installation.ownerSubject = "another-user";
-  const gate = createPermissionGate(makeRepository(data));
+  let secondaryCalls = 0;
+  const repository = makeRepository(data);
+  repository.getPlugin = async () => { secondaryCalls += 1; return data.plugin; };
+  const gate = createPermissionGate(repository);
   assert.equal((await gate.authorize(request())).reason, "installation_owner_mismatch");
+  assert.equal(secondaryCalls, 0);
 });
 
 test("denies when installation belongs to a different issuer", async () => {
@@ -118,10 +168,21 @@ test("denies when installation record does not match requested plugin", async ()
   assert.equal((await gate.authorize(request())).reason, "installation_plugin_mismatch");
 });
 
-test("denies when any trusted record is missing", async () => {
+test("denies invalid installed version or digest before secondary lookups", async () => {
   const data = records();
-  data.approval = null;
-  const gate = createPermissionGate(makeRepository(data));
+  data.installation.version = " ";
+  let secondaryCalls = 0;
+  const repository = makeRepository(data);
+  repository.getPlugin = async () => { secondaryCalls += 1; return data.plugin; };
+  const gate = createPermissionGate(repository);
+  assert.equal((await gate.authorize(request())).reason, "invalid_installation_identity");
+  assert.equal(secondaryCalls, 0);
+});
+
+test("denies when any version-scoped trusted record is missing", async () => {
+  const repository = makeRepository();
+  repository.getApproval = async () => null;
+  const gate = createPermissionGate(repository);
   assert.equal((await gate.authorize(request())).reason, "trusted_record_missing");
 });
 

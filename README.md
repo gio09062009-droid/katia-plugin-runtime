@@ -8,9 +8,9 @@ This repository contains a standalone permission evaluator in `src/permission-po
 
 The evaluator is pure. It does not fetch records, verify signatures, execute plugin code, or establish that supplied records are trustworthy.
 
-## Mission 006 and 014: isolated permission gate
+## Mission 006, 014 and 018: isolated permission gate
 
-`src/permission-gate.js` adds a small integration boundary around the evaluator. Its request must contain:
+`src/permission-gate.js` requires:
 
 - `principal.issuer` and `principal.subject`, created by trusted server-side authentication middleware after successful credential verification.
 - `pluginId` and `actionId`.
@@ -18,13 +18,13 @@ The evaluator is pure. It does not fetch records, verify signatures, execute plu
 The repository contract is:
 
 - `getInstallation({ issuer, subject, pluginId })`
-- `getPlugin(pluginId)`
-- `getApproval(pluginId)`
-- `getAction(pluginId, actionId)`, returning an action containing its canonical `id`
+- `getPlugin({ pluginId, version })`
+- `getApproval({ pluginId, version, packageSha256 })`
+- `getAction({ pluginId, version, actionId })`
 
-The installation record must include `ownerIssuer` and `ownerSubject`. The gate scopes the lookup and verifies that the returned installation belongs to the authenticated principal and requested plugin. It also checks the returned plugin/action IDs, denies missing or unavailable records, and passes the loaded values to the policy evaluator.
+The gate loads the user-scoped installation first. The exact installed version and digest then scope plugin, approval, and action lookups. The installation must include `ownerIssuer`, `ownerSubject`, `version`, and `hash`; these values are checked before authorization.
 
-**Critical trust boundary:** never construct `principal` from request JSON, query parameters, or client-controlled headers. Only trusted authentication middleware may create it after validating a credential. The repository must enforce owner-scoped lookup in its data query and authenticate its records. The gate is not a database adapter, identity verifier, signature verifier, sandbox, or plugin executor. It never runs plugin code and is not production-ready.
+**Critical trust boundary:** never construct `principal` from request JSON, query parameters, or client-controlled headers. Only trusted authentication middleware may create it after validating a credential. The repository must enforce owner-scoped and version-scoped lookups in its data queries and authenticate its records. The gate is not a database adapter, identity verifier, signature verifier, sandbox, or plugin executor. It never runs plugin code and is not production-ready.
 
 ## Run checks
 
@@ -37,11 +37,11 @@ npm test
 
 ## Remaining work before production
 
-- Implement and review the authenticated repository adapter.
+- Implement and review the authenticated D1 repository adapter.
 - Verify package integrity against a trusted digest/signature.
 - Validate action inputs and enforce resource limits.
 - Apply authorization at every action execution boundary.
-- Add integration tests against a disposable test database and staging service.
+- Add integration tests against a disposable D1 database and staging service.
 - Perform independent security review before any production rollout.
 
 No deployed Worker, D1 database, plugin store, or live Katia environment is modified by this mission.
