@@ -41,7 +41,7 @@ function setup({ pluginStatus = "approved", approvalStatus = "approved",
       pluginId: manifest.pluginId, version: manifest.version, hash: packageDigest,
       status: approvalStatus
     }],
-    actions: [{ id: "notify", requiredPermissions: ["katia.ui.notify"] }]
+    actions: [{ id: "notify", pluginId: manifest.pluginId, requiredPermissions: ["katia.ui.notify"] }]
   });
   const permissionGate = createPermissionGate(repository);
   const flow = createInstallSimulation({
