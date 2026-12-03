@@ -1,5 +1,3 @@
-import { isDeepStrictEqual } from "node:util";
-
 const clone = (value) => value === undefined ? undefined : structuredClone(value);
 
 /**
