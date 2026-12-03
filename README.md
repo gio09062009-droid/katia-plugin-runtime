@@ -76,6 +76,12 @@ Default limits: 25 MiB archive, 500 entries, 5 MiB per file, 50 MiB total uncomp
 
 This is still a pre-install verification stage. It does not decompress, extract, verify CRC payloads, write files, or execute plugin code. The archive inspector's limits and all caveats continue to apply. The test ZIP builder under `test/helpers` exists only to produce deterministic fixtures and is not production code.
 
+## Mission 015: bounded in-memory ZIP extraction
+
+`src/archive-extraction.js` re-runs the ZIP metadata inspection, then decompresses stored/deflated entries into bounded memory buffers only. It checks actual output length and CRC-32 against the central-directory metadata and rejects malformed streams or mismatches. The inspector now also rejects stored entries whose compressed and uncompressed sizes disagree.
+
+This module does **not** write to disk, create directories, set filesystem permissions, load modules, or execute code. It is a bounded testable extraction primitive, not a production installer. CPU exhaustion, process isolation, durable staging, atomic activation, and independent security review remain necessary before production use.
+
 ## Run checks
 
 Requires Node.js 22 or newer.
